@@ -174,11 +174,19 @@ function sprawdzPola(dane) {
 // ---------------------------------------------------------------------
 // Wyświetlanie listy połowów
 // ---------------------------------------------------------------------
+// Tymczasowe adresy miniatur zdjęć (patrz odswiezListe).
+let adresyMiniatur = [];
+
 async function odswiezListe() {
   const polowy = await pobierzPolowy();
   // Słownik łowisk: numer -> łowisko. Pozwala szybko znaleźć łowisko połowu.
   const mapaLowisk = new Map((await pobierzWszystkie('lowiska')).map((l) => [l.id, l]));
   listaPolowow.innerHTML = ''; // czyścimy starą listę
+
+  // Zwalniamy tymczasowe adresy miniatur z poprzedniego rysowania listy,
+  // żeby zdjęcia nie zajmowały niepotrzebnie pamięci.
+  adresyMiniatur.forEach((adres) => URL.revokeObjectURL(adres));
+  adresyMiniatur = [];
 
   if (polowy.length === 0) {
     listaPolowow.innerHTML = '<li>Brak zapisanych połowów.</li>';
@@ -221,6 +229,18 @@ async function odswiezListe() {
     elSzczegoly.textContent = szczegoly.join(' · ');
 
     li.append(elTytul, elSzczegoly);
+
+    // Miniatura zdjęcia (krok 5). Kliknięcie powiększa ją na całą szerokość i z powrotem.
+    if (polow.zdjecie instanceof Blob) {
+      const adres = URL.createObjectURL(polow.zdjecie);
+      adresyMiniatur.push(adres);
+      const img = document.createElement('img');
+      img.src = adres;
+      img.alt = `Zdjęcie: ${polow.gatunek}`;
+      img.className = 'miniatura';
+      img.addEventListener('click', () => img.classList.toggle('powiekszona'));
+      li.append(img);
+    }
 
     // Pola metody, np. "Zestaw: włosowy · Kulka – rozmiar: 20 mm".
     // "|| {}" – połowy zapisane przed dodaniem pól metody nie mają tego obiektu.
@@ -384,6 +404,8 @@ formularz.addEventListener('submit', async (zdarzenie) => {
     dataGodzina: formularz.dataGodzina.value,
     wypuszczona: formularz.wypuszczona.checked,
     notatka: formularz.notatka.value.trim(),
+    // Zmniejszone zdjęcie (Blob) albo null (zdjecia.js).
+    zdjecie: pobierzWybraneZdjecie(),
     // Wyprawa ustala się niżej, przed zapisem (krok 4b).
     wyprawaId: null,
     // Kiedy rekord powstał (przyda się przy eksporcie i synchronizacji).
@@ -429,6 +451,7 @@ formularz.addEventListener('submit', async (zdarzenie) => {
     const lowisko = formularz.lowisko.value;
     const { czasDoBraniaMin, ...zostawionePolaMetody } = dane.polaMetody;
     formularz.reset();
+    wyczyscZdjecie(); // zdjęcie jest inne przy każdej rybie
     formularz.metoda.value = metoda;
     formularz.lowisko.value = lowisko;
     narysujPolaMetody(metoda, zostawionePolaMetody);
@@ -437,6 +460,7 @@ formularz.addEventListener('submit', async (zdarzenie) => {
     await odswiezListe();
     await odswiezListeLowisk(); // zmieniła się liczba połowów na łowisku
     await odswiezWyprawy();     // i liczba połowów wyprawy
+    pokazZajeteMiejsce();       // zdjęcie zwiększa zajęte miejsce (kopia.js)
 
     // Pogodę pobieramy PO zapisie i bez "await": połów jest już bezpieczny w bazie,
     // a pogoda dopisze się w tle (albo później, gdy wróci internet).
@@ -495,8 +519,14 @@ async function start() {
   await odswiezListe();
   await odswiezListeLowisk();
   await odswiezWyprawy();
-  await ustawFormularzPolowuDlaWyprawy(); // gdy trwa wyprawa: jej łowisko i metoda
+  await ustawFormularzPolowuDlaWyprawy();
+  await pokazZajeteMiejsce(); // gdy trwa wyprawa: jej łowisko i metoda
   uzupelnijBrakujacaPogode(); // przy otwarciu dopisz pogodę, której brakuje
+
+  // Prośba o trwałe przechowywanie danych (krok 5). Bez niej przeglądarka przy braku
+  // miejsca w telefonie mogłaby sama usunąć dane strony – razem ze zdjęciami.
+  // Zainstalowana aplikacja zwykle dostaje zgodę bez pytania.
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 }
 
 window.addEventListener('DOMContentLoaded', () => {

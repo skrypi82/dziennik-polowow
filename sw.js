@@ -14,7 +14,7 @@
 // Przeglądarka zauważy zmianę w sw.js, pobierze nowe pliki i usunie stare.
 // =====================================================================
 
-const WERSJA = 'v4'; // v4: wyprawy (wyprawy.js)
+const WERSJA = 'v5'; // v5: zdjęcia (zdjecia.js)
 const NAZWA_CACHE = `dziennik-polowow-${WERSJA}`;
 
 // Wszystkie pliki potrzebne do działania aplikacji bez internetu.
@@ -25,6 +25,7 @@ const PLIKI_APLIKACJI = [
   './db.js',
   './metody.js',
   './pogoda.js',
+  './zdjecia.js',
   './app.js',
   './lowiska.js',
   './wyprawy.js',

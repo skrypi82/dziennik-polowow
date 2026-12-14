@@ -51,7 +51,9 @@ async function eksportujDane() {
     aplikacja: ZNAK_KOPII,
     wersjaFormatu: WERSJA_FORMATU,
     utworzono: new Date().toISOString(),
-    polowy: polowy,
+    // Zdjęcia (Blob) zamieniamy na tekst, bo plik kopii jest tekstowy (zdjecia.js).
+    polowy: await Promise.all(polowy.map(async (p) =>
+      (p.zdjecie instanceof Blob ? { ...p, zdjecie: await blobNaTekst(p.zdjecie) } : p))),
     lowiska: lowiska,
     wyprawy: wyprawy,
   };
@@ -195,6 +197,12 @@ async function importujPlik(plik) {
     // Usuwamy stary numer id: baza nada nowy. Inaczej połów z innego
     // telefonu mógłby nadpisać zupełnie inny połów o tym samym numerze.
     const { id, ...bezId } = polow;
+    // Zdjęcie zapisane w kopii jako tekst "data:image/..." -> z powrotem plik (Blob).
+    if (typeof bezId.zdjecie === 'string' && bezId.zdjecie.startsWith('data:image/')) {
+      bezId.zdjecie = await tekstNaBlob(bezId.zdjecie);
+    } else {
+      bezId.zdjecie = null;
+    }
     // Tłumaczymy numer łowiska na numer w tym urządzeniu. Kopia w wersji 1
     // nie ma numerów łowisk – wtedy zostaje null, a łowisko utworzy się
     // z nazwy (funkcja przeniesLowiskaZTekstu poniżej).
@@ -215,6 +223,7 @@ async function importujPlik(plik) {
   await odswiezListe();
   await odswiezListeLowisk();
   await odswiezWyprawy();
+  await pokazZajeteMiejsce();
   uzupelnijBrakujacaPogode(); // gdyby jakiś połów z kopii czekał jeszcze na pogodę
 
   let opis = `Zaimportowano ${polowyOdmiana(doDodania.length)}.`;
@@ -258,3 +267,15 @@ plikImportu.addEventListener('change', () => {
       plikImportu.value = '';
     });
 });
+
+// ---------------------------------------------------------------------
+// Zajęte miejsce (krok 5)
+// ---------------------------------------------------------------------
+// navigator.storage.estimate() mówi, ile miejsca zajmuje aplikacja
+// (baza z połowami i zdjęciami oraz pliki aplikacji do pracy offline).
+async function pokazZajeteMiejsce() {
+  if (!navigator.storage || !navigator.storage.estimate) return; // starsze przeglądarki
+  const { usage } = await navigator.storage.estimate();
+  const mb = (usage / 1024 / 1024).toLocaleString('pl-PL', { maximumFractionDigits: 1 });
+  document.getElementById('zajete-miejsce').textContent = `Aplikacja zajmuje w tym urządzeniu ok. ${mb} MB.`;
+}

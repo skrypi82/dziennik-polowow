@@ -116,6 +116,14 @@
           Jestem nad wodą – zapisz położenie GPS i pobierz pogodę
         </label>
 
+        <!-- Zdjęcie (zdjecia.js). Pole pliku jest ukryte, a klikamy w etykietę wyglądającą
+             jak przycisk. accept="image/*" – telefon zaproponuje aparat albo galerię. -->
+        <label for="zdjecie" class="przycisk-etykieta">📷 Dodaj zdjęcie</label>
+        <input id="zdjecie" type="file" accept="image/*" hidden>
+        <img id="podglad-zdjecia" class="podglad-zdjecia" alt="Podgląd zdjęcia" hidden>
+        <p id="opis-zdjecia" class="opis"></p>
+        <button type="button" id="przycisk-usun-zdjecie" class="przycisk-usun przycisk-maly" hidden>Usuń zdjęcie</button>
+
         <label for="notatka">Notatka</label>
         <textarea id="notatka" name="notatka" rows="3"></textarea>
 
@@ -144,6 +152,7 @@
            przeglądarce. Przycisk niżej "klika" je za nas. -->
       <input type="file" id="plik-importu" accept=".json,application/json" hidden>
       <button type="button" id="przycisk-import" class="przycisk-drugorzedny">Importuj dane z pliku</button>
+      <p id="zajete-miejsce" class="opis"></p>
       <p id="komunikat-kopii" role="status"></p>
     </section>
   </div>
@@ -245,6 +254,7 @@
   <script src="db.js"></script>
   <script src="metody.js"></script>
   <script src="pogoda.js"></script>
+  <script src="zdjecia.js"></script>
   <script src="app.js"></script>
   <script src="lowiska.js"></script>
   <script src="wyprawy.js"></script>
