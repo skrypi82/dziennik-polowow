@@ -258,25 +258,30 @@ async function odswiezListe() {
   }
 }
 
+// Jedna linijka opisu pogody, np. "2°C · 1015 hPa, stabilne (+0,3 w 3 h) · wiatr ...".
+// Wydzielona z opisWarunkow (krok 4b), bo tego samego opisu używają wyprawy.
+function tekstPogody(w) {
+  const czesci = [`${poPolsku(w.temperaturaC)}°C`];
+  let cisnienie = `${w.cisnienieHpa} hPa`;
+  if (w.cisnienieTendencja) {
+    // Znak "+" dopisujemy sami; minus liczba ujemna ma już swój.
+    const znak = w.cisnienieZmiana3h > 0 ? '+' : '';
+    cisnienie += `, ${w.cisnienieTendencja} (${znak}${poPolsku(w.cisnienieZmiana3h)} w 3 h)`;
+  }
+  czesci.push(cisnienie);
+  czesci.push(`wiatr ${w.wiatrKmh} km/h, ${nazwaWiatru(w.wiatrKierunekStopnie)}`);
+  czesci.push(`zachmurzenie ${w.zachmurzenieProc}%`);
+  czesci.push(`opady ${poPolsku(w.opadyMm)} mm`);
+  return czesci.join(' · ');
+}
+
 // Buduje opis warunków dla listy. Zwraca tablicę linijek tekstu.
 // "lowisko" może być undefined (połów bez łowiska).
 function opisWarunkow(polow, lowisko) {
   const linijki = [];
-  const w = polow.warunki;
 
-  if (w) {
-    const czesci = [`${poPolsku(w.temperaturaC)}°C`];
-    let cisnienie = `${w.cisnienieHpa} hPa`;
-    if (w.cisnienieTendencja) {
-      // Znak "+" dopisujemy sami; minus liczba ujemna ma już swój.
-      const znak = w.cisnienieZmiana3h > 0 ? '+' : '';
-      cisnienie += `, ${w.cisnienieTendencja} (${znak}${poPolsku(w.cisnienieZmiana3h)} w 3 h)`;
-    }
-    czesci.push(cisnienie);
-    czesci.push(`wiatr ${w.wiatrKmh} km/h, ${nazwaWiatru(w.wiatrKierunekStopnie)}`);
-    czesci.push(`zachmurzenie ${w.zachmurzenieProc}%`);
-    czesci.push(`opady ${poPolsku(w.opadyMm)} mm`);
-    linijki.push(`Pogoda: ${czesci.join(' · ')}`);
+  if (polow.warunki) {
+    linijki.push(`Pogoda: ${tekstPogody(polow.warunki)}`);
   } else if (polozenieDlaPogody(polow, lowisko)) {
     linijki.push('Pogoda: czeka na internet, uzupełni się automatycznie');
   } else {
@@ -344,6 +349,8 @@ async function uzupelnijBrakujacaPogode() {
     }
 
     if (cosZmieniono) await odswiezListe();
+    // Pogoda wypraw (z godziny rozpoczęcia) – wyprawy.js.
+    if (await uzupelnijPogodeWypraw()) await odswiezWyprawy();
   } finally {
     // "finally" wykona się zawsze, także po błędzie – blokada zawsze zostanie zdjęta.
     trwaUzupelnianie = false;
@@ -377,7 +384,7 @@ formularz.addEventListener('submit', async (zdarzenie) => {
     dataGodzina: formularz.dataGodzina.value,
     wypuszczona: formularz.wypuszczona.checked,
     notatka: formularz.notatka.value.trim(),
-    // Miejsce na powiązanie z wyprawą – na razie puste (funkcja planowana).
+    // Wyprawa ustala się niżej, przed zapisem (krok 4b).
     wyprawaId: null,
     // Kiedy rekord powstał (przyda się przy eksporcie i synchronizacji).
     utworzono: new Date().toISOString(),
@@ -407,6 +414,10 @@ formularz.addEventListener('submit', async (zdarzenie) => {
     }
   }
 
+  // Przypisanie do wyprawy: to samo łowisko i godzina w czasie wyprawy (wyprawy.js).
+  const wyprawa = znajdzWyprawe(dane, await pobierzWszystkie('wyprawy'));
+  dane.wyprawaId = wyprawa ? wyprawa.id : null;
+
   try {
     await zapiszPolow(dane);
     pokazKomunikat(`Zapisano: ${dane.gatunek}.${uwaga}`, uwaga === '');
@@ -425,6 +436,7 @@ formularz.addEventListener('submit', async (zdarzenie) => {
 
     await odswiezListe();
     await odswiezListeLowisk(); // zmieniła się liczba połowów na łowisku
+    await odswiezWyprawy();     // i liczba połowów wyprawy
 
     // Pogodę pobieramy PO zapisie i bez "await": połów jest już bezpieczny w bazie,
     // a pogoda dopisze się w tle (albo później, gdy wróci internet).
@@ -482,6 +494,8 @@ async function start() {
   await odswiezWyborLowiska();
   await odswiezListe();
   await odswiezListeLowisk();
+  await odswiezWyprawy();
+  await ustawFormularzPolowuDlaWyprawy(); // gdy trwa wyprawa: jej łowisko i metoda
   uzupelnijBrakujacaPogode(); // przy otwarciu dopisz pogodę, której brakuje
 }
 

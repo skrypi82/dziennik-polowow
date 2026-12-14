@@ -26,12 +26,16 @@
        Przełączanie robi funkcja pokazZakladke() w app.js -->
   <nav class="zakladki">
     <button type="button" data-zakladka="polowy" class="aktywna">Połowy</button>
+    <button type="button" data-zakladka="wyprawy">Wyprawy</button>
     <button type="button" data-zakladka="lowiska">Łowiska</button>
   </nav>
 
   <main>
   <!-- ===================== WIDOK: POŁOWY ===================== -->
   <div id="widok-polowy">
+    <!-- Pasek widoczny tylko w trakcie wyprawy (wyprawy.js) -->
+    <p id="pasek-wyprawy" class="pasek-wyprawy" hidden></p>
+
     <!-- ===== Formularz dodawania połowu ===== -->
     <section>
       <h2>Dodaj połów</h2>
@@ -144,6 +148,52 @@
     </section>
   </div>
 
+  <!-- ===================== WIDOK: WYPRAWY ===================== -->
+  <div id="widok-wyprawy" hidden>
+    <!-- Karta trwającej wyprawy – widoczna tylko, gdy wyprawa trwa -->
+    <section id="sekcja-trwajaca-wyprawa" class="trwajaca" hidden>
+      <h2>Trwa wyprawa</h2>
+      <p id="opis-trwajacej-wyprawy"></p>
+      <label for="trwajaca-koniec">Koniec</label>
+      <input id="trwajaca-koniec" type="datetime-local">
+      <label for="trwajaca-notatka">Notatka na koniec</label>
+      <textarea id="trwajaca-notatka" rows="2" placeholder="np. brania tylko rano, potem wiatr"></textarea>
+      <p id="komunikat-trwajacej" role="status"></p>
+      <button type="button" id="przycisk-zakoncz-wyprawe">Zakończ wyprawę</button>
+    </section>
+
+    <!-- Formularz nowej wyprawy – ukryty, gdy jakaś wyprawa trwa -->
+    <section id="sekcja-nowa-wyprawa">
+      <h2>Nowa wyprawa</h2>
+      <form id="formularz-wyprawy" novalidate>
+        <label for="wyprawa-lowisko">Łowisko *</label>
+        <select id="wyprawa-lowisko"></select>
+
+        <label for="wyprawa-metoda">Metoda *</label>
+        <select id="wyprawa-metoda">
+          <option value="">– wybierz –</option>
+        </select>
+
+        <label for="wyprawa-start">Rozpoczęcie *</label>
+        <input id="wyprawa-start" type="datetime-local">
+
+        <label for="wyprawa-koniec">Koniec (tylko przy wpisywaniu wyprawy po fakcie)</label>
+        <input id="wyprawa-koniec" type="datetime-local">
+
+        <label for="wyprawa-notatka">Notatka</label>
+        <textarea id="wyprawa-notatka" rows="2"></textarea>
+
+        <p id="komunikat-wyprawy" role="status"></p>
+        <button type="submit">Rozpocznij / zapisz wyprawę</button>
+      </form>
+    </section>
+
+    <section>
+      <h2>Historia wypraw</h2>
+      <ul id="lista-wypraw" class="lista"></ul>
+    </section>
+  </div>
+
   <!-- ===================== WIDOK: ŁOWISKA ===================== -->
   <!-- hidden = na starcie ukryty; pokazuje się po kliknięciu zakładki „Łowiska” -->
   <div id="widok-lowiska" hidden>
@@ -197,6 +247,7 @@
   <script src="pogoda.js"></script>
   <script src="app.js"></script>
   <script src="lowiska.js"></script>
+  <script src="wyprawy.js"></script>
   <!-- kopia.js na końcu, bo korzysta z funkcji z pozostałych plików -->
   <script src="kopia.js"></script>
 </body>

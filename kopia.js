@@ -53,7 +53,7 @@ async function eksportujDane() {
     utworzono: new Date().toISOString(),
     polowy: polowy,
     lowiska: lowiska,
-    wyprawy: wyprawy, // na razie puste – wyprawy dojdą w kroku 4b
+    wyprawy: wyprawy,
   };
 
   // JSON.stringify zamienia obiekt na tekst. "null, 2" dodaje wcięcia,
@@ -76,7 +76,8 @@ async function eksportujDane() {
   // Zwalniamy pamięć po chwili, gdy pobieranie już wystartowało.
   setTimeout(() => URL.revokeObjectURL(adres), 10000);
 
-  pokazKomunikatKopii(`Wyeksportowano ${polowyOdmiana(polowy.length)} i łowiska (${lowiska.length}) ` +
+  pokazKomunikatKopii(`Wyeksportowano ${polowyOdmiana(polowy.length)}, łowiska (${lowiska.length}) ` +
+    `i wyprawy (${wyprawy.length}) ` +
     `do pliku ${link.download}.`, true);
 }
 
@@ -151,6 +152,30 @@ async function importujPlik(plik) {
     }
   }
 
+  // --- Wyprawy (kopie w wersji 2) ---
+  // Tak samo jak łowiska: nowe numery + "tłumaczenie" starych numerów (mapaIdWypraw).
+  // Ta sama wyprawa (ta sama chwila utworzenia i godzina startu) nie jest dublowana.
+  const mapaIdWypraw = new Map();
+  let noweWyprawy = 0;
+  if (Array.isArray(kopia.wyprawy)) {
+    const istniejaceWyprawy = new Map(
+      (await pobierzWszystkie('wyprawy')).map((w) => [`${w.utworzono}|${w.start}`, w]));
+
+    for (const wyprawa of kopia.wyprawy) {
+      if (!wyprawa || typeof wyprawa.start !== 'string') continue;
+      const odcisk = `${wyprawa.utworzono}|${wyprawa.start}`;
+      const juzJest = istniejaceWyprawy.get(odcisk);
+      if (juzJest) { mapaIdWypraw.set(wyprawa.id, juzJest.id); continue; }
+
+      const { id, ...bezId } = wyprawa;
+      bezId.lowiskoId = mapaIdLowisk.get(wyprawa.lowiskoId) ?? null;
+      const noweId = await dodajRekord('wyprawy', bezId);
+      istniejaceWyprawy.set(odcisk, { ...bezId, id: noweId });
+      mapaIdWypraw.set(id, noweId);
+      noweWyprawy++;
+    }
+  }
+
   // --- Połowy ---
   // Odciski połowów, które już są w bazie. Set to zbiór bez powtórzeń,
   // w którym bardzo szybko sprawdza się "czy to już jest?" (metoda has).
@@ -174,8 +199,8 @@ async function importujPlik(plik) {
     // nie ma numerów łowisk – wtedy zostaje null, a łowisko utworzy się
     // z nazwy (funkcja przeniesLowiskaZTekstu poniżej).
     bezId.lowiskoId = mapaIdLowisk.get(polow.lowiskoId) ?? null;
-    // Wyprawy pojawią się w kroku 4b; do tego czasu połowy z kopii są bez wyprawy.
-    bezId.wyprawaId = null;
+    // Numer wyprawy tłumaczymy tak samo jak numer łowiska.
+    bezId.wyprawaId = mapaIdWypraw.get(polow.wyprawaId) ?? null;
     doDodania.push(bezId);
   }
 
@@ -189,10 +214,12 @@ async function importujPlik(plik) {
   await odswiezWyborLowiska();
   await odswiezListe();
   await odswiezListeLowisk();
+  await odswiezWyprawy();
   uzupelnijBrakujacaPogode(); // gdyby jakiś połów z kopii czekał jeszcze na pogodę
 
   let opis = `Zaimportowano ${polowyOdmiana(doDodania.length)}.`;
   if (noweLowiska > 0) opis += ` Nowe łowiska: ${noweLowiska}.`;
+  if (noweWyprawy > 0) opis += ` Nowe wyprawy: ${noweWyprawy}.`;
   if (pominieteDuplikaty > 0) opis += ` Pominięte, bo już były w urządzeniu: ${pominieteDuplikaty}.`;
   if (pominieteBledne > 0) opis += ` Pominięte uszkodzone wpisy: ${pominieteBledne}.`;
   pokazKomunikatKopii(opis, true);

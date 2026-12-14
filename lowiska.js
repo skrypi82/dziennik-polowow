@@ -204,6 +204,13 @@ async function usunLowisko(lowisko, liczbaPolowow) {
       `Nie można usunąć „${lowisko.nazwa}”, bo ma przypisane połowy (${liczbaPolowow}).`, false);
     return;
   }
+  // To samo dotyczy wypraw (krok 4b).
+  const wyprawy = (await pobierzWszystkie('wyprawy')).filter((w) => w.lowiskoId === lowisko.id);
+  if (wyprawy.length > 0) {
+    pokazKomunikatLowiska(
+      `Nie można usunąć „${lowisko.nazwa}”, bo ma przypisane wyprawy (${wyprawy.length}).`, false);
+    return;
+  }
   // confirm() to systemowe okienko „OK / Anuluj”.
   if (!confirm(`Usunąć łowisko „${lowisko.nazwa}”?`)) return;
 
@@ -261,6 +268,7 @@ formularzLowiska.addEventListener('submit', async (zdarzenie) => {
     await odswiezListeLowisk();
     await odswiezWyborLowiska();
     await odswiezListe(); // nazwa łowiska widnieje też przy połowach
+    await odswiezWyprawy(); // ...i przy wyprawach
     uzupelnijBrakujacaPogode(); // nowy GPS łowiska może pozwolić pobrać brakującą pogodę
   } catch (blad) {
     console.error('Błąd zapisu łowiska:', blad);

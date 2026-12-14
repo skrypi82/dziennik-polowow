@@ -252,3 +252,37 @@ button:active {
 .polow-szczegoly a {
   color: #1f5f4f;
 }
+
+/* ===== Wyprawy (krok 4b) ===== */
+
+/* Pasek "Trwa wyprawa" na zakładce Połowy */
+.pasek-wyprawy {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #fff4d6;
+  border: 1px solid #e6c766;
+  font-size: 0.95rem;
+}
+
+/* Karta trwającej wyprawy – żółte tło, żeby było ją widać od razu */
+section.trwajaca {
+  background: #fffaf0;
+  border: 2px solid #e6c766;
+}
+
+.wynik-wyprawy {
+  font-weight: 600;
+  font-size: 0.95rem;
+  margin: 2px 0;
+}
+
+/* Kolory komunikatów dla wszystkich formularzy (wcześniej działały tylko
+   dla formularza połowu, bo reguły wyżej dotyczą tylko #komunikat) */
+p.sukces {
+  color: #1f7a3a;
+}
+
+p.blad-tekst {
+  color: #c0392b;
+}
