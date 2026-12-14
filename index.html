@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <!-- Dopasowanie szerokości strony do ekranu telefonu -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dziennik połowów</title>
+  <link rel="stylesheet" href="style.css">
+
+  <!-- PWA: opis aplikacji do instalacji na ekranie telefonu (nazwa, ikony, kolory) -->
+  <link rel="manifest" href="manifest.json">
+  <!-- Kolor paska stanu telefonu, taki sam jak nagłówek -->
+  <meta name="theme-color" content="#1f5f4f">
+  <!-- iPhone nie czyta ikon z manifest.json, więc dostaje własną ikonę i ustawienia -->
+  <link rel="apple-touch-icon" href="ikony/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Połowy">
+  <link rel="icon" href="ikony/ikona-192.png">
+</head>
+<body>
+  <header>
+    <h1>Dziennik połowów</h1>
+  </header>
+
+  <main>
+    <!-- ===== Formularz dodawania połowu ===== -->
+    <section>
+      <h2>Dodaj połów</h2>
+
+      <!-- novalidate: sprawdzanie pól robimy sami w app.js, z polskimi komunikatami -->
+      <form id="formularz-polowu" novalidate>
+
+        <label for="gatunek">Gatunek *</label>
+        <!-- list="lista-gatunkow" podpina podpowiedzi z <datalist> poniżej -->
+        <input id="gatunek" name="gatunek" list="lista-gatunkow" autocomplete="off" required>
+        <datalist id="lista-gatunkow">
+          <option value="Amur">
+          <option value="Boleń">
+          <option value="Karaś">
+          <option value="Karp">
+          <option value="Krąp">
+          <option value="Leszcz">
+          <option value="Lin">
+          <option value="Okoń">
+          <option value="Płoć">
+          <option value="Sandacz">
+          <option value="Szczupak">
+        </datalist>
+
+        <div class="dwie-kolumny">
+          <div>
+            <label for="waga">Waga (kg)</label>
+            <!-- inputmode="decimal" pokazuje w telefonie klawiaturę numeryczną z przecinkiem -->
+            <input id="waga" name="waga" type="text" inputmode="decimal" placeholder="np. 2,35">
+          </div>
+          <div>
+            <label for="dlugosc">Długość (cm)</label>
+            <input id="dlugosc" name="dlugosc" type="text" inputmode="decimal" placeholder="np. 54">
+          </div>
+        </div>
+
+        <label for="metoda">Metoda *</label>
+        <select id="metoda" name="metoda" required>
+          <option value="">– wybierz –</option>
+          <option value="karpiowanie">Karpiowanie</option>
+          <option value="feeder">Feeder / method feeder</option>
+          <option value="spinning">Spinning</option>
+          <option value="splawik">Spławik / grunt</option>
+        </select>
+
+        <!-- Tu app.js wstawia pola zależne od wybranej metody (lista pól jest w metody.js) -->
+        <div id="pola-metody"></div>
+
+        <!-- Ogólne pole przynęty. app.js ukrywa cały ten blok przy metodach,
+             które mają własne pola przynęty (lista w metody.js) -->
+        <div id="blok-przyneta">
+          <label for="przyneta">Przynęta</label>
+          <input id="przyneta" name="przyneta" placeholder="np. pinka, kukurydza, czerwony robak">
+        </div>
+
+        <label for="lowisko">Łowisko</label>
+        <input id="lowisko" name="lowisko" placeholder="np. Zalew Sulejowski">
+
+        <!-- Głębokość jest wspólna dla wszystkich metod (przy spławiku to "grunt") -->
+        <label for="glebokosc">Głębokość w miejscu połowu (m)</label>
+        <input id="glebokosc" name="glebokosc" type="text" inputmode="decimal" placeholder="np. 3">
+
+        <label for="data-godzina">Data i godzina *</label>
+        <input id="data-godzina" name="dataGodzina" type="datetime-local" required>
+
+        <label class="pole-wyboru">
+          <input id="wypuszczona" name="wypuszczona" type="checkbox">
+          Ryba wypuszczona
+        </label>
+
+        <!-- Zaznaczone domyślnie. Odznacz, gdy dodajesz połów po powrocie do domu:
+             wtedy GPS pokazałby dom, a nie łowisko -->
+        <label class="pole-wyboru">
+          <input id="zapisz-gps" name="zapiszGps" type="checkbox" checked>
+          Jestem nad wodą – zapisz położenie GPS i pobierz pogodę
+        </label>
+
+        <label for="notatka">Notatka</label>
+        <textarea id="notatka" name="notatka" rows="3"></textarea>
+
+        <!-- Tu app.js wpisuje komunikaty o błędach albo o udanym zapisie -->
+        <p id="komunikat" role="status"></p>
+
+        <button type="submit">Zapisz połów</button>
+      </form>
+    </section>
+
+    <!-- ===== Lista zapisanych połowów ===== -->
+    <section>
+      <h2>Zapisane połowy</h2>
+      <ul id="lista-polowow"></ul>
+    </section>
+  </main>
+
+  <!-- Kolejność ma znaczenie: najpierw db.js (baza), metody.js (lista pól) i pogoda.js,
+       potem app.js, który z nich korzysta -->
+  <script src="db.js"></script>
+  <script src="metody.js"></script>
+  <script src="pogoda.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
