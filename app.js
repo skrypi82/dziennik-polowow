@@ -176,6 +176,8 @@ function sprawdzPola(dane) {
 // ---------------------------------------------------------------------
 async function odswiezListe() {
   const polowy = await pobierzPolowy();
+  // Słownik łowisk: numer -> łowisko. Pozwala szybko znaleźć łowisko połowu.
+  const mapaLowisk = new Map((await pobierzWszystkie('lowiska')).map((l) => [l.id, l]));
   listaPolowow.innerHTML = ''; // czyścimy starą listę
 
   if (polowy.length === 0) {
@@ -187,9 +189,10 @@ async function odswiezListe() {
     const li = document.createElement('li');
 
     // Tytuł: "Karp – 8,4 kg, 72 cm"
+    // "!= null" pomija i null, i brak pola (undefined) – np. w połowie z importu.
     const miary = [];
-    if (polow.wagaKg !== null) miary.push(`${poPolsku(polow.wagaKg)} kg`);
-    if (polow.dlugoscCm !== null) miary.push(`${poPolsku(polow.dlugoscCm)} cm`);
+    if (polow.wagaKg != null) miary.push(`${poPolsku(polow.wagaKg)} kg`);
+    if (polow.dlugoscCm != null) miary.push(`${poPolsku(polow.dlugoscCm)} cm`);
     const tytul = polow.gatunek + (miary.length ? ` – ${miary.join(', ')}` : '');
 
     // Szczegóły: data, metoda, przynęta, łowisko, wypuszczona
@@ -199,7 +202,10 @@ async function odswiezListe() {
     });
     const szczegoly = [data, NAZWY_METOD[polow.metoda]];
     if (polow.przyneta) szczegoly.push(polow.przyneta);
-    if (polow.lowisko) szczegoly.push(polow.lowisko);
+    // Nazwa łowiska: aktualna z listy łowisk, a gdy jej brak – zapisana przy połowie.
+    const lowisko = mapaLowisk.get(polow.lowiskoId);
+    const nazwaLowiska = lowisko ? lowisko.nazwa : polow.lowisko;
+    if (nazwaLowiska) szczegoly.push(nazwaLowiska);
     // "!= null" łapie i null, i undefined (stare połowy nie mają tego pola).
     if (polow.glebokoscM != null) szczegoly.push(`głęb. ${poPolsku(polow.glebokoscM)} m`);
     if (polow.wypuszczona) szczegoly.push('wypuszczona');
@@ -234,7 +240,7 @@ async function odswiezListe() {
     }
 
     // Pogoda, księżyc i GPS – osobne linijki pod szczegółami połowu.
-    for (const tekst of opisWarunkow(polow)) {
+    for (const tekst of opisWarunkow(polow, lowisko)) {
       const el = document.createElement('div');
       el.className = 'polow-szczegoly';
       el.textContent = tekst;
@@ -253,7 +259,8 @@ async function odswiezListe() {
 }
 
 // Buduje opis warunków dla listy. Zwraca tablicę linijek tekstu.
-function opisWarunkow(polow) {
+// "lowisko" może być undefined (połów bez łowiska).
+function opisWarunkow(polow, lowisko) {
   const linijki = [];
   const w = polow.warunki;
 
@@ -270,10 +277,10 @@ function opisWarunkow(polow) {
     czesci.push(`zachmurzenie ${w.zachmurzenieProc}%`);
     czesci.push(`opady ${poPolsku(w.opadyMm)} mm`);
     linijki.push(`Pogoda: ${czesci.join(' · ')}`);
-  } else if (polow.gps) {
+  } else if (polozenieDlaPogody(polow, lowisko)) {
     linijki.push('Pogoda: czeka na internet, uzupełni się automatycznie');
   } else {
-    linijki.push('Pogoda: brak położenia GPS');
+    linijki.push('Pogoda: brak położenia GPS (dodaj GPS łowiska, a pogoda się dopisze)');
   }
 
   // Księżyc: połowy sprzed tej wersji nie mają go zapisanego, więc liczymy na bieżąco.
@@ -289,6 +296,17 @@ function opisWarunkow(polow) {
 // ---------------------------------------------------------------------
 // Uzupełnianie pogody
 // ---------------------------------------------------------------------
+
+// Skąd wziąć położenie do pobrania pogody (krok 4a):
+//   1. GPS telefonu zapisany przy połowie (najdokładniejszy),
+//   2. a gdy go nie ma – GPS łowiska (np. połów dopisany w domu).
+// Zwraca { lat, lon } albo null.
+function polozenieDlaPogody(polow, lowisko) {
+  if (polow.gps) return polow.gps;
+  if (lowisko && lowisko.gps) return lowisko.gps;
+  return null;
+}
+
 // Przegląda połowy, które mają GPS, ale nie mają jeszcze pogody (np. zapisane
 // bez zasięgu), i próbuje ją pobrać. Uruchamia się:
 //   - po każdym zapisie połowu,
@@ -304,15 +322,19 @@ async function uzupelnijBrakujacaPogode() {
 
   try {
     const polowy = await pobierzPolowy();
+    const mapaLowisk = new Map((await pobierzWszystkie('lowiska')).map((l) => [l.id, l]));
     const teraz = new Date();
     let cosZmieniono = false;
 
     for (const polow of polowy) {
-      if (!polow.gps || polow.warunki) continue;          // brak GPS albo pogoda już jest
+      const gps = polozenieDlaPogody(polow, mapaLowisk.get(polow.lowiskoId));
+      if (!gps || polow.warunki) continue;                // brak położenia albo pogoda już jest
       if (new Date(polow.dataGodzina) > teraz) continue;  // godzina z przyszłości – danych jeszcze nie ma
 
       try {
-        polow.warunki = await pobierzWarunki(polow.gps, polow.dataGodzina);
+        polow.warunki = await pobierzWarunki(gps, polow.dataGodzina);
+        // Zapamiętujemy, skąd było położenie – przyda się przy ocenie dokładności.
+        polow.warunki.zrodloPolozenia = polow.gps ? 'telefon' : 'łowisko';
         await aktualizujPolow(polow);
         cosZmieniono = true;
       } catch (blad) {
@@ -345,7 +367,10 @@ formularz.addEventListener('submit', async (zdarzenie) => {
     dlugoscCm: naLiczbe(formularz.dlugosc.value),
     metoda: formularz.metoda.value,
     przyneta: formularz.przyneta.value.trim(),
-    lowisko: formularz.lowisko.value.trim(),
+    // Łowisko z listy: numer (lowiskoId) i – na wszelki wypadek – nazwa jako tekst.
+    // Pusta wartość listy oznacza „bez łowiska”.
+    lowiskoId: formularz.lowisko.value ? Number(formularz.lowisko.value) : null,
+    lowisko: formularz.lowisko.value ? formularz.lowisko.selectedOptions[0].textContent : '',
     glebokoscM: naLiczbe(formularz.glebokosc.value),
     // Pola zależne od metody, zebrane w jeden obiekt.
     polaMetody: zbierzPolaMetody(formularz.metoda.value),
@@ -399,6 +424,7 @@ formularz.addEventListener('submit', async (zdarzenie) => {
     poleDataGodzina.value = terazLokalnie();
 
     await odswiezListe();
+    await odswiezListeLowisk(); // zmieniła się liczba połowów na łowisku
 
     // Pogodę pobieramy PO zapisie i bez "await": połów jest już bezpieczny w bazie,
     // a pogoda dopisze się w tle (albo później, gdy wróci internet).
@@ -408,6 +434,25 @@ formularz.addEventListener('submit', async (zdarzenie) => {
     console.error('Błąd zapisu połowu:', blad);
     pokazKomunikat('Nie udało się zapisać połowu. Spróbuj ponownie.', false);
   }
+});
+
+// ---------------------------------------------------------------------
+// Zakładki (krok 4a)
+// ---------------------------------------------------------------------
+// Każdy przycisk zakładki ma atrybut data-zakladka, np. "lowiska".
+// Pokazujemy widok o id "widok-lowiska", a pozostałe ukrywamy.
+function pokazZakladke(nazwa) {
+  document.querySelectorAll('.zakladki button').forEach((przycisk) => {
+    przycisk.classList.toggle('aktywna', przycisk.dataset.zakladka === nazwa);
+  });
+  document.querySelectorAll('[id^="widok-"]').forEach((widok) => {
+    widok.hidden = widok.id !== `widok-${nazwa}`;
+  });
+  window.scrollTo(0, 0);
+}
+
+document.querySelectorAll('.zakladki button').forEach((przycisk) => {
+  przycisk.addEventListener('click', () => pokazZakladke(przycisk.dataset.zakladka));
 });
 
 // ---------------------------------------------------------------------
@@ -424,9 +469,25 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   });
 }
 
-odswiezListe()
-  .then(uzupelnijBrakujacaPogode) // przy otwarciu dopisz pogodę, której brakuje
-  .catch((blad) => {
-    console.error('Błąd odczytu połowów:', blad);
-    pokazKomunikat('Nie udało się wczytać zapisanych połowów.', false);
+// Start danych. Czekamy na zdarzenie DOMContentLoaded, czyli aż przeglądarka
+// wczyta CAŁĄ stronę razem z kolejnymi skryptami (lowiska.js, kopia.js).
+// Bez tego app.js próbowałby użyć funkcji z lowiska.js, które jeszcze nie istnieją.
+async function start() {
+  // Jednorazowo: łowiska wpisane tekstem w starszych wersjach -> lista łowisk.
+  const utworzone = await przeniesLowiskaZTekstu();
+  if (utworzone > 0) {
+    pokazKomunikatLowiska(`Utworzono łowiska z Twoich wcześniejszych wpisów: ${utworzone}. ` +
+      'Uzupełnij im typ wody i GPS przyciskiem „Edytuj”.', true);
+  }
+  await odswiezWyborLowiska();
+  await odswiezListe();
+  await odswiezListeLowisk();
+  uzupelnijBrakujacaPogode(); // przy otwarciu dopisz pogodę, której brakuje
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  start().catch((blad) => {
+    console.error('Błąd uruchamiania aplikacji:', blad);
+    pokazKomunikat('Nie udało się wczytać zapisanych danych.', false);
   });
+});

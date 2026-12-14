@@ -185,3 +185,70 @@ button:active {
 #komunikat-kopii {
   margin: 12px 0 0;
 }
+
+/* ===== Zakładki (krok 4a) ===== */
+
+.zakladki {
+  display: flex;
+  background: #1f5f4f;
+  position: sticky;   /* zakładki zostają u góry przy przewijaniu */
+  top: 0;
+  z-index: 10;
+}
+
+.zakladki button {
+  flex: 1;
+  margin: 0;
+  padding: 12px 8px;
+  border-radius: 0;
+  background: transparent;
+  color: #cfe3dc;
+  font-weight: 600;
+  border-bottom: 3px solid transparent;
+}
+
+.zakladki button.aktywna {
+  color: #fff;
+  border-bottom-color: #fff;
+}
+
+/* ===== Lista łowisk ===== */
+
+.lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lista > li {
+  padding: 10px 0;
+  border-bottom: 1px solid #e3e9e7;
+}
+
+.lista > li:last-child {
+  border-bottom: none;
+}
+
+/* Małe przyciski "Edytuj" / "Usuń" przy łowisku */
+.male-przyciski {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.male-przyciski button {
+  width: auto;
+  margin: 0;
+  padding: 6px 14px;
+  font-size: 0.9rem;
+}
+
+.przycisk-usun {
+  color: #c0392b;
+  background: #fff;
+  border: 2px solid #c0392b;
+}
+
+.polow-szczegoly a {
+  color: #1f5f4f;
+}

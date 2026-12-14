@@ -12,7 +12,9 @@
 // układ danych, podniesiemy WERSJA_FORMATU, a import będzie wiedział,
 // z którą wersją ma do czynienia.
 const ZNAK_KOPII = 'dziennik-polowow';
-const WERSJA_FORMATU = 1;
+// Wersja 1: same połowy. Wersja 2 (krok 4a): połowy, łowiska i wyprawy.
+// Import przyjmuje obie wersje.
+const WERSJA_FORMATU = 2;
 
 const komunikatKopii = document.getElementById('komunikat-kopii');
 const plikImportu = document.getElementById('plik-importu');
@@ -37,9 +39,11 @@ function pokazKomunikatKopii(tekst, czySukces) {
 // ---------------------------------------------------------------------
 async function eksportujDane() {
   const polowy = await pobierzPolowy();
+  const lowiska = await pobierzWszystkie('lowiska');
+  const wyprawy = await pobierzWszystkie('wyprawy');
 
-  if (polowy.length === 0) {
-    pokazKomunikatKopii('Nie ma jeszcze żadnych połowów do eksportu.', false);
+  if (polowy.length === 0 && lowiska.length === 0) {
+    pokazKomunikatKopii('Nie ma jeszcze żadnych danych do eksportu.', false);
     return;
   }
 
@@ -48,6 +52,8 @@ async function eksportujDane() {
     wersjaFormatu: WERSJA_FORMATU,
     utworzono: new Date().toISOString(),
     polowy: polowy,
+    lowiska: lowiska,
+    wyprawy: wyprawy, // na razie puste – wyprawy dojdą w kroku 4b
   };
 
   // JSON.stringify zamienia obiekt na tekst. "null, 2" dodaje wcięcia,
@@ -70,7 +76,8 @@ async function eksportujDane() {
   // Zwalniamy pamięć po chwili, gdy pobieranie już wystartowało.
   setTimeout(() => URL.revokeObjectURL(adres), 10000);
 
-  pokazKomunikatKopii(`Wyeksportowano ${polowyOdmiana(polowy.length)} do pliku ${link.download}.`, true);
+  pokazKomunikatKopii(`Wyeksportowano ${polowyOdmiana(polowy.length)} i łowiska (${lowiska.length}) ` +
+    `do pliku ${link.download}.`, true);
 }
 
 // ---------------------------------------------------------------------
@@ -112,6 +119,39 @@ async function importujPlik(plik) {
     return;
   }
 
+  // --- Łowiska (tylko w kopiach w wersji 2) ---
+  // W pliku łowiska mają numery z TAMTEGO urządzenia. Tutaj dostaną nowe numery,
+  // więc zapisujemy "tłumaczenie": stary numer -> nowy numer (mapaIdLowisk).
+  // Łowisko o tej samej nazwie, które już tu istnieje, nie jest dublowane –
+  // połowy zostaną po prostu przypisane do niego.
+  const mapaIdLowisk = new Map();
+  let noweLowiska = 0;
+  if (Array.isArray(kopia.lowiska)) {
+    const istniejaceLowiska = new Map(
+      (await pobierzWszystkie('lowiska')).map((l) => [kluczNazwy(l.nazwa), l]));
+
+    for (const lowisko of kopia.lowiska) {
+      if (!lowisko || typeof lowisko.nazwa !== 'string' || lowisko.nazwa.trim() === '') continue;
+
+      const juzJest = istniejaceLowiska.get(kluczNazwy(lowisko.nazwa));
+      if (juzJest) {
+        // Istniejące łowisko bez GPS może dostać współrzędne z kopii.
+        if (!juzJest.gps && lowisko.gps) {
+          juzJest.gps = lowisko.gps;
+          await zapiszRekord('lowiska', juzJest);
+        }
+        mapaIdLowisk.set(lowisko.id, juzJest.id);
+      } else {
+        const { id, ...bezId } = lowisko;
+        const noweId = await dodajRekord('lowiska', bezId);
+        istniejaceLowiska.set(kluczNazwy(lowisko.nazwa), { ...bezId, id: noweId });
+        mapaIdLowisk.set(id, noweId);
+        noweLowiska++;
+      }
+    }
+  }
+
+  // --- Połowy ---
   // Odciski połowów, które już są w bazie. Set to zbiór bez powtórzeń,
   // w którym bardzo szybko sprawdza się "czy to już jest?" (metoda has).
   const istniejace = new Set((await pobierzPolowy()).map(odciskPolowu));
@@ -130,16 +170,29 @@ async function importujPlik(plik) {
     // Usuwamy stary numer id: baza nada nowy. Inaczej połów z innego
     // telefonu mógłby nadpisać zupełnie inny połów o tym samym numerze.
     const { id, ...bezId } = polow;
+    // Tłumaczymy numer łowiska na numer w tym urządzeniu. Kopia w wersji 1
+    // nie ma numerów łowisk – wtedy zostaje null, a łowisko utworzy się
+    // z nazwy (funkcja przeniesLowiskaZTekstu poniżej).
+    bezId.lowiskoId = mapaIdLowisk.get(polow.lowiskoId) ?? null;
+    // Wyprawy pojawią się w kroku 4b; do tego czasu połowy z kopii są bez wyprawy.
+    bezId.wyprawaId = null;
     doDodania.push(bezId);
   }
 
   if (doDodania.length > 0) {
     await dodajWielePolowow(doDodania);
-    await odswiezListe();
-    uzupelnijBrakujacaPogode(); // gdyby jakiś połów z kopii czekał jeszcze na pogodę
   }
+  // Łowiska wpisane tekstem (stare kopie) -> lista łowisk. Gdy nie ma czego
+  // przenosić, funkcja nic nie robi.
+  noweLowiska += await przeniesLowiskaZTekstu();
+
+  await odswiezWyborLowiska();
+  await odswiezListe();
+  await odswiezListeLowisk();
+  uzupelnijBrakujacaPogode(); // gdyby jakiś połów z kopii czekał jeszcze na pogodę
 
   let opis = `Zaimportowano ${polowyOdmiana(doDodania.length)}.`;
+  if (noweLowiska > 0) opis += ` Nowe łowiska: ${noweLowiska}.`;
   if (pominieteDuplikaty > 0) opis += ` Pominięte, bo już były w urządzeniu: ${pominieteDuplikaty}.`;
   if (pominieteBledne > 0) opis += ` Pominięte uszkodzone wpisy: ${pominieteBledne}.`;
   pokazKomunikatKopii(opis, true);
@@ -168,7 +221,10 @@ plikImportu.addEventListener('change', () => {
   importujPlik(plik)
     .catch((blad) => {
       console.error('Błąd importu:', blad);
-      pokazKomunikatKopii('Nie udało się zaimportować danych. Żaden połów nie został dodany.', false);
+      // Łowiska dodają się przed połowami, więc po błędzie część danych mogła już trafić
+      // do bazy. Ponowny import tego samego pliku niczego nie zdubluje.
+      pokazKomunikatKopii('Import przerwał błąd. Część danych mogła zostać dodana. ' +
+        'Możesz spokojnie spróbować jeszcze raz – nic się nie zdubluje.', false);
     })
     .finally(() => {
       // Czyścimy wybór, żeby ten sam plik dało się wybrać ponownie.

@@ -22,7 +22,16 @@
     <h1>Dziennik połowów</h1>
   </header>
 
+  <!-- Zakładki. data-zakladka mówi, który widok (div id="widok-...") pokazać.
+       Przełączanie robi funkcja pokazZakladke() w app.js -->
+  <nav class="zakladki">
+    <button type="button" data-zakladka="polowy" class="aktywna">Połowy</button>
+    <button type="button" data-zakladka="lowiska">Łowiska</button>
+  </nav>
+
   <main>
+  <!-- ===================== WIDOK: POŁOWY ===================== -->
+  <div id="widok-polowy">
     <!-- ===== Formularz dodawania połowu ===== -->
     <section>
       <h2>Dodaj połów</h2>
@@ -79,7 +88,10 @@
         </div>
 
         <label for="lowisko">Łowisko</label>
-        <input id="lowisko" name="lowisko" placeholder="np. Zalew Sulejowski">
+        <!-- Opcje (łowiska z bazy) dopisuje funkcja odswiezWyborLowiska() w lowiska.js -->
+        <select id="lowisko" name="lowisko">
+          <option value="">– bez łowiska –</option>
+        </select>
 
         <!-- Głębokość jest wspólna dla wszystkich metod (przy spławiku to "grunt") -->
         <label for="glebokosc">Głębokość w miejscu połowu (m)</label>
@@ -130,6 +142,52 @@
       <button type="button" id="przycisk-import" class="przycisk-drugorzedny">Importuj dane z pliku</button>
       <p id="komunikat-kopii" role="status"></p>
     </section>
+  </div>
+
+  <!-- ===================== WIDOK: ŁOWISKA ===================== -->
+  <!-- hidden = na starcie ukryty; pokazuje się po kliknięciu zakładki „Łowiska” -->
+  <div id="widok-lowiska" hidden>
+    <section>
+      <h2 id="naglowek-formularza-lowiska">Dodaj łowisko</h2>
+      <form id="formularz-lowiska" novalidate>
+        <!-- Ukryte pole z numerem edytowanego łowiska. Puste = dodajemy nowe. -->
+        <input type="hidden" id="lowisko-id">
+
+        <label for="lowisko-nazwa">Nazwa *</label>
+        <input id="lowisko-nazwa" placeholder="np. Buków 007" autocomplete="off">
+
+        <label for="lowisko-typ">Typ wody</label>
+        <select id="lowisko-typ">
+          <option value="">– nie podano –</option>
+          <option value="rzeka">Rzeka</option>
+          <option value="jezioro">Jezioro</option>
+          <option value="staw">Staw</option>
+          <option value="zbiornik">Zbiornik (zalew)</option>
+        </select>
+
+        <label for="lowisko-wspolrzedne">Współrzędne GPS</label>
+        <input id="lowisko-wspolrzedne" placeholder="np. 50.0399, 18.3064" autocomplete="off">
+        <p class="opis">
+          Stojąc nad wodą, kliknij przycisk poniżej. Możesz też wkleić współrzędne
+          z Map Google (przytrzymaj palec na mapie i skopiuj liczby z góry ekranu).
+        </p>
+        <button type="button" id="przycisk-gps-lowiska" class="przycisk-drugorzedny">Wstaw moje obecne położenie</button>
+
+        <label for="lowisko-notatka">Notatka</label>
+        <textarea id="lowisko-notatka" rows="2"></textarea>
+
+        <p id="komunikat-lowiska" role="status"></p>
+
+        <button type="submit" id="przycisk-zapisz-lowisko">Zapisz łowisko</button>
+        <button type="button" id="przycisk-anuluj-lowisko" class="przycisk-drugorzedny" hidden>Anuluj edycję</button>
+      </form>
+    </section>
+
+    <section>
+      <h2>Moje łowiska</h2>
+      <ul id="lista-lowisk" class="lista"></ul>
+    </section>
+  </div>
   </main>
 
   <!-- Kolejność ma znaczenie: najpierw db.js (baza), metody.js (lista pól) i pogoda.js,
@@ -138,7 +196,8 @@
   <script src="metody.js"></script>
   <script src="pogoda.js"></script>
   <script src="app.js"></script>
-  <!-- kopia.js na końcu, bo korzysta z funkcji z db.js i app.js -->
+  <script src="lowiska.js"></script>
+  <!-- kopia.js na końcu, bo korzysta z funkcji z pozostałych plików -->
   <script src="kopia.js"></script>
 </body>
 </html>

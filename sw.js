@@ -14,7 +14,7 @@
 // Przeglądarka zauważy zmianę w sw.js, pobierze nowe pliki i usunie stare.
 // =====================================================================
 
-const WERSJA = 'v2'; // v2: kopia zapasowa (kopia.js)
+const WERSJA = 'v3'; // v3: łowiska (lowiska.js), baza w wersji 2
 const NAZWA_CACHE = `dziennik-polowow-${WERSJA}`;
 
 // Wszystkie pliki potrzebne do działania aplikacji bez internetu.
@@ -26,6 +26,7 @@ const PLIKI_APLIKACJI = [
   './metody.js',
   './pogoda.js',
   './app.js',
+  './lowiska.js',
   './kopia.js',
   './manifest.json',
   './ikony/ikona-192.png',
@@ -37,8 +38,14 @@ const PLIKI_APLIKACJI = [
 self.addEventListener('install', (zdarzenie) => {
   // waitUntil = "nie kończ instalacji, dopóki to się nie uda".
   // Jeśli choć jeden plik się nie pobierze, instalacja się nie uda i spróbuje później.
+  //
+  // { cache: 'reload' } każe pobrać pliki prosto z serwera, z pominięciem
+  // zwykłej pamięci przeglądarki. Bez tego nowa wersja mogłaby zapisać stare
+  // pliki (GitHub Pages pozwala przeglądarce trzymać je do 10 minut).
   zdarzenie.waitUntil(
-    caches.open(NAZWA_CACHE).then((cache) => cache.addAll(PLIKI_APLIKACJI)),
+    caches.open(NAZWA_CACHE).then((cache) => cache.addAll(
+      PLIKI_APLIKACJI.map((adres) => new Request(adres, { cache: 'reload' })),
+    )),
   );
   // Nowa wersja ma od razu zastąpić starą, bez czekania na zamknięcie wszystkich kart.
   self.skipWaiting();
