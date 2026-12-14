@@ -80,6 +80,21 @@ async function pobierzPolowy() {
   });
 }
 
+// Dodaje wiele połowów naraz (używane przy imporcie kopii).
+// Wszystko dzieje się w JEDNEJ transakcji: jeśli coś pójdzie nie tak,
+// nie zapisze się nic, więc nie zostanie "pół importu".
+async function dodajWielePolowow(polowy) {
+  const baza = await otworzBaze();
+
+  return new Promise((resolve, reject) => {
+    const transakcja = baza.transaction('polowy', 'readwrite');
+    const magazyn = transakcja.objectStore('polowy');
+    for (const polow of polowy) magazyn.add(polow);
+    transakcja.oncomplete = () => { baza.close(); resolve(); };
+    transakcja.onerror = () => reject(transakcja.error);
+  });
+}
+
 // Nadpisuje istniejący połów (rozpoznany po id) nową wersją.
 // Używamy tego, gdy pogoda dotrze później niż sam zapis połowu.
 // put() = "zapisz albo zastąp", w odróżnieniu od add(), które tylko dodaje nowe.

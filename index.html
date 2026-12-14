@@ -115,6 +115,21 @@
       <h2>Zapisane połowy</h2>
       <ul id="lista-polowow"></ul>
     </section>
+
+    <!-- ===== Kopia zapasowa (logika w kopia.js) ===== -->
+    <section>
+      <h2>Kopia zapasowa</h2>
+      <p class="opis">
+        Dane są tylko w tym urządzeniu. Eksport zapisuje wszystkie połowy do pliku,
+        który możesz przechować (np. na Dysku Google) albo wczytać na innym urządzeniu.
+      </p>
+      <button type="button" id="przycisk-eksport">Eksportuj dane do pliku</button>
+      <!-- Prawdziwe pole wyboru pliku jest ukryte (hidden), bo wygląda różnie w każdej
+           przeglądarce. Przycisk niżej "klika" je za nas. -->
+      <input type="file" id="plik-importu" accept=".json,application/json" hidden>
+      <button type="button" id="przycisk-import" class="przycisk-drugorzedny">Importuj dane z pliku</button>
+      <p id="komunikat-kopii" role="status"></p>
+    </section>
   </main>
 
   <!-- Kolejność ma znaczenie: najpierw db.js (baza), metody.js (lista pól) i pogoda.js,
@@ -123,5 +138,7 @@
   <script src="metody.js"></script>
   <script src="pogoda.js"></script>
   <script src="app.js"></script>
+  <!-- kopia.js na końcu, bo korzysta z funkcji z db.js i app.js -->
+  <script src="kopia.js"></script>
 </body>
 </html>

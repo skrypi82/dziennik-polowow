@@ -162,3 +162,26 @@ button:active {
   padding-left: 12px;
   border-left: 3px solid #1f5f4f;
 }
+
+/* ===== Kopia zapasowa ===== */
+
+.opis {
+  margin: 0 0 8px;
+  font-size: 0.9rem;
+  color: #5a6b66;
+}
+
+/* Drugi przycisk: biały z zieloną ramką, żeby różnił się od głównego */
+.przycisk-drugorzedny {
+  color: #1f5f4f;
+  background: #fff;
+  border: 2px solid #1f5f4f;
+}
+
+.przycisk-drugorzedny:active {
+  background: #e3eeea;
+}
+
+#komunikat-kopii {
+  margin: 12px 0 0;
+}
