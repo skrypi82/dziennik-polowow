@@ -14,7 +14,7 @@
 // Przeglądarka zauważy zmianę w sw.js, pobierze nowe pliki i usunie stare.
 // =====================================================================
 
-const WERSJA = 'v14'; // v14: prawdziwe zdjęcia gatunków w atlasie (atlas-zdjecia.js, grafika/atlas/)
+const WERSJA = 'v15'; // v15: regulamin Okręgu PZW Katowice (okregi-pzw.js, okregi.js)
 
 // importScripts wczytuje inny plik .js do Service Workera. Bierzemy z niego
 // listę zdjęć atlasu (ZDJECIA_ATLASU), żeby nie przepisywać tu 56 nazw plików.
@@ -39,6 +39,8 @@ const PLIKI_APLIKACJI = [
   './atlas-dane.js',
   './atlas-zdjecia.js',
   './atlas.js',
+  './okregi-pzw.js',
+  './okregi.js',
   './grafika/jezioro.jpg',
   './grafika/kafel-dodaj.jpg',
   './grafika/kafel-ksiezyc.jpg',

@@ -147,6 +147,11 @@ async function importujPlik(plik) {
           juzJest.gps = lowisko.gps;
           await zapiszRekord('lowiska', juzJest);
         }
+        // Wersja 18: tak samo łowisko z regulaminu okręgu PZW.
+        if (!juzJest.lowiskoPZW && lowisko.lowiskoPZW) {
+          juzJest.lowiskoPZW = lowisko.lowiskoPZW;
+          await zapiszRekord('lowiska', juzJest);
+        }
         mapaIdLowisk.set(lowisko.id, juzJest.id);
       } else {
         const { id, ...bezId } = lowisko;

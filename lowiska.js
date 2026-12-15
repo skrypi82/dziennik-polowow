@@ -122,6 +122,9 @@ async function odswiezListeLowisk() {
     szczegoly.className = 'polow-szczegoly';
     const czesci = [];
     if (lowisko.typWody) czesci.push(TYPY_WODY[lowisko.typWody]);
+    // Wersja 18: łowisko z regulaminu okręgu PZW (okregi.js)
+    const zRegulaminu = znajdzLowiskoPZW(lowisko.lowiskoPZW);
+    if (zRegulaminu) czesci.push(`regulamin: ${nazwaLowiskaPZW(zRegulaminu)}`);
     czesci.push(`połowy: ${ile}`);
     szczegoly.textContent = czesci.join(' · ');
 
@@ -180,6 +183,7 @@ function rozpocznijEdycjeLowiska(lowisko) {
   poleLowiskoTyp.value = lowisko.typWody || '';
   poleLowiskoWsp.value = wspolrzedneNaTekst(lowisko.gps);
   poleLowiskoNotatka.value = lowisko.notatka || '';
+  poleLowiskoPZW.value = lowisko.lowiskoPZW || ''; // okregi.js (wersja 18)
 
   document.getElementById('naglowek-formularza-lowiska').textContent = 'Edytuj łowisko';
   document.getElementById('przycisk-zapisz-lowisko').textContent = 'Zapisz zmiany';
@@ -255,6 +259,9 @@ formularzLowiska.addEventListener('submit', async (zdarzenie) => {
     gps, // null, gdy nie podano
     notatka: poleLowiskoNotatka.value.trim(),
   };
+  // Wersja 18: łowisko z regulaminu okręgu – zapisujemy tylko, gdy lista jest widoczna,
+  // żeby wyłączenie okręgu w atlasie nie kasowało wcześniejszego wyboru.
+  if (!blokLowiskoPZW.hidden) dane.lowiskoPZW = poleLowiskoPZW.value || null;
 
   try {
     if (edytowaneId === null) {

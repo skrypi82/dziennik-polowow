@@ -646,7 +646,7 @@ formularz.addEventListener('submit', async (zdarzenie) => {
 
   // Wersja 16: ostrzeżenia o przepisach liczymy PRZED zapisem (atlas.js).
   // Nie blokują zapisu – dziennik zapisuje też ryby wypuszczone.
-  const uwagiPrzepisow = ostrzezeniaDlaPolowu(dane, await iloscTegoDnia(dane.gatunek, dane.dataGodzina, stary ? stary.id : null))
+  const uwagiPrzepisow = ostrzezeniaDlaPolowu(dane, await kontekstPrzepisow(dane, stary ? stary.id : null))
     .filter((o) => o.rodzaj !== 'info');
   const dopisekPrzepisow = uwagiPrzepisow.length ? ` Uwaga: ${uwagiPrzepisow.map((o) => o.tekst).join(' ')}` : '';
 

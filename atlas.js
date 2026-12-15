@@ -1,9 +1,9 @@
 // =====================================================================
-// atlas.js – atlas ryb i ostrzeżenia o przepisach (wersja 16)
+// atlas.js – atlas ryb i ostrzeżenia o przepisach (wersja 16, okręg PZW – wersja 18)
 // =====================================================================
 // Dane gatunków są w atlas-dane.js. Tutaj jest:
 //   1. szukanie gatunku po nazwie wpisanej w formularzu,
-//   2. „Mój okręg” – zasady okręgu PZW wpisane przez użytkownika,
+//   2. „Moje dodatkowe zasady” – wpisane przez użytkownika (regulamin okręgu: okregi.js),
 //   3. ostrzeżenia przy zapisie połowu (wymiar, okres ochronny, limit, chroniony, obcy),
 //   4. ekran „Atlas ryb”.
 // Atlas tylko podpowiada – niczego nie blokuje. Połów zapisze się zawsze,
@@ -86,14 +86,19 @@ function opisOkresu(o) {
   return `${dataOkresu(o.od)} – ${dataOkresu(o.do)}`;
 }
 
-// Ostrzeżenia dla połowu. dane: { gatunek, dlugoscCm, dataGodzina, wypuszczona }.
-// iloscDzis: ile ryb tego gatunku (niewypuszczonych) zapisano już tego dnia.
+// Ostrzeżenia dla połowu. dane: { gatunek, dlugoscCm, dataGodzina, wypuszczona, metoda }.
+// kontekst (z kontekstPrzepisow niżej): { iloscDzis, nazwyDzis, lowiskoPZW, typWody }
+//   iloscDzis – ile ryb tego gatunku (niewypuszczonych) zapisano już tego dnia,
+//   nazwyDzis – nazwy (z atlasu) wszystkich zabranych dziś ryb – do limitów łącznych,
+//   lowiskoPZW, typWody – z łowiska połowu (wersja 18, regulamin okręgu).
 // Zwraca listę { rodzaj: 'zakaz' | 'uwaga' | 'info', tekst }.
-function ostrzezeniaDlaPolowu(dane, iloscDzis = 0) {
+function ostrzezeniaDlaPolowu(dane, kontekst = {}) {
   const g = znajdzGatunek(dane.gatunek);
   if (!g) return [];
   const wynik = [];
-  const okreg = pobierzZasadyOkregu()[g.klucz] || {};
+  const iloscDzis = kontekst.iloscDzis || 0;
+  const okreg = pobierzZasadyOkregu()[g.klucz] || {}; // „Twoje zasady” wpisane ręcznie
+  const zasadyPZW = zasadyOkreguDlaGatunku(g, kontekst.lowiskoPZW); // okregi.js, null = brak okręgu
   const wypuszczona = !!dane.wypuszczona;
 
   if (g.obcy) {
@@ -107,10 +112,12 @@ function ostrzezeniaDlaPolowu(dane, iloscDzis = 0) {
   // --- Wymiar ochronny: największy z rozporządzenia i z okręgu ---
   if (dane.dlugoscCm != null) {
     const progi = g.wymiary.map((w) => ({ ...w, zrodlo: 'przepisy' }));
-    if (okreg.wymiarCm != null) progi.push({ cm: okreg.wymiarCm, gdzie: null, zrodlo: 'Twój okręg' });
+    // Wymiar okręgu pomijamy, gdy ogólnopolski (na wszystkich wodach) jest taki sam lub większy.
+    if (zasadyPZW && zasadyPZW.wymiar && !g.wymiary.some((w) => !w.gdzie && w.cm >= zasadyPZW.wymiar.cm)) progi.push({ cm: zasadyPZW.wymiar.cm, gdzie: zasadyPZW.wymiar.gdzie, zrodlo: 'okręg' });
+    if (okreg.wymiarCm != null) progi.push({ cm: okreg.wymiarCm, gdzie: null, zrodlo: 'Twoje zasady' });
     const naruszone = progi.filter((w) => dane.dlugoscCm < w.cm);
     if (naruszone.length) {
-      const opis = naruszone.map((w) => `${w.cm} cm${w.gdzie ? ` (${w.gdzie})` : ''}${w.zrodlo === 'Twój okręg' ? ' – Twój okręg' : ''}`).join('; ');
+      const opis = naruszone.map((w) => `${w.cm} cm${w.gdzie ? ` (${w.gdzie})` : ''}${w.zrodlo === 'Twoje zasady' ? ' – Twoje zasady' : ''}`).join('; ');
       wynik.push({
         rodzaj: wypuszczona ? 'info' : 'uwaga',
         tekst: `${g.nazwa} ${poPolsku(dane.dlugoscCm)} cm jest poniżej wymiaru ochronnego: ${opis}.` +
@@ -123,9 +130,12 @@ function ostrzezeniaDlaPolowu(dane, iloscDzis = 0) {
   if (dane.dataGodzina) {
     const md = miesiacDzien(dane.dataGodzina);
     const okresy = g.okresy.map((o) => ({ ...o }));
-    // Okres z okręgu dodajemy tylko, gdy różni się od ogólnopolskiego (bez powtórzeń).
-    if (okreg.od && okreg.do && !okresy.some((o) => o.od === okreg.od && o.do === okreg.do)) {
-      okresy.push({ od: okreg.od, do: okreg.do, gdzie: 'Twój okręg' });
+    // Okresy z okręgu PZW i z „Twoich zasad” dodajemy tylko, gdy różnią się od
+    // ogólnopolskich (bez powtórzeń).
+    const dodatkowe = zasadyPZW ? [...zasadyPZW.okresy] : [];
+    if (okreg.od && okreg.do) dodatkowe.push({ od: okreg.od, do: okreg.do, gdzie: 'Twoje zasady' });
+    for (const o of dodatkowe) {
+      if (!okresy.some((x) => x.od === o.od && x.do === o.do)) okresy.push(o);
     }
     const trafione = okresy.filter((o) => dzienWOkresie(md, o.od, o.do));
     if (trafione.length) {
@@ -140,21 +150,39 @@ function ostrzezeniaDlaPolowu(dane, iloscDzis = 0) {
   // --- Dobowy limit sztuk ---
   const limit = okreg.limit != null ? okreg.limit : g.limit;
   if (limit != null && !wypuszczona && iloscDzis + 1 > limit) {
-    wynik.push({ rodzaj: 'uwaga', tekst: `${g.nazwa}: dobowy limit to ${limit} szt.${okreg.limit != null ? ' (Twój okręg)' : ''}, ` +
+    wynik.push({ rodzaj: 'uwaga', tekst: `${g.nazwa}: dobowy limit to ${limit} szt.${okreg.limit != null ? ' (Twoje zasady)' : ''}, ` +
       `a to już ${iloscDzis + 1}. ryba tego dnia.` });
   }
+
+  // --- Regulamin okręgu PZW: górny wymiar, limity grup, zakazy na łowisku (okregi.js) ---
+  wynik.push(...ostrzezeniaOkregu(g, dane, zasadyPZW, kontekst));
   return wynik;
 }
 
-// Ile ryb tego gatunku (niewypuszczonych) zapisano tego samego dnia.
-// pominId – przy edycji nie liczymy edytowanego połowu.
-async function iloscTegoDnia(gatunek, dataGodzina, pominId) {
-  const g = znajdzGatunek(gatunek);
-  if (!g || !dataGodzina) return 0;
-  const dzien = dataGodzina.slice(0, 10);
+// Dane potrzebne do ostrzeżeń, które trzeba odczytać z bazy (wersja 18).
+// dane: { gatunek, dataGodzina, lowiskoId }; pominId – przy edycji nie liczymy edytowanego połowu.
+async function kontekstPrzepisow(dane, pominId) {
+  const kontekst = { iloscDzis: 0, nazwyDzis: [], lowiskoPZW: null, typWody: null };
+  if (dane.lowiskoId != null) {
+    const lowisko = (await pobierzWszystkie('lowiska')).find((l) => l.id === dane.lowiskoId);
+    if (lowisko) {
+      kontekst.lowiskoPZW = lowisko.lowiskoPZW || null;
+      kontekst.typWody = lowisko.typWody || null;
+    }
+  }
+  const g = znajdzGatunek(dane.gatunek);
+  if (!g || !dane.dataGodzina) return kontekst;
+  const dzien = dane.dataGodzina.slice(0, 10);
   const polowy = await pobierzWszystkie('polowy');
-  return polowy.filter((p) => p.id !== pominId && !p.wypuszczona &&
-    p.dataGodzina.slice(0, 10) === dzien && znajdzGatunek(p.gatunek) === g).length;
+  // Zabrane (niewypuszczone) ryby z tego samego dnia
+  const dzis = polowy.filter((p) => p.id !== pominId && !p.wypuszczona && p.dataGodzina.slice(0, 10) === dzien);
+  for (const p of dzis) {
+    const gp = znajdzGatunek(p.gatunek);
+    if (!gp) continue;
+    kontekst.nazwyDzis.push(gp.nazwa);
+    if (gp === g) kontekst.iloscDzis++;
+  }
+  return kontekst;
 }
 
 // --- Ramka ostrzeżeń w formularzu połowu, odświeżana przy każdej zmianie pól ---
@@ -167,9 +195,11 @@ async function odswiezOstrzezeniaFormularza() {
     dlugoscCm: naLiczbe(f.dlugosc.value), // naLiczbe z app.js: "54,5" -> 54.5, puste -> null
     dataGodzina: f.dataGodzina.value,
     wypuszczona: f.wypuszczona.checked,
+    metoda: f.metoda.value,
+    lowiskoId: f.lowisko.value ? Number(f.lowisko.value) : null,
   };
   const pominId = edytowanyPolow ? edytowanyPolow.id : null; // edytowanyPolow z app.js
-  const lista = ostrzezeniaDlaPolowu(dane, await iloscTegoDnia(dane.gatunek, dane.dataGodzina, pominId));
+  const lista = ostrzezeniaDlaPolowu(dane, await kontekstPrzepisow(dane, pominId));
   ramkaOstrzezen.innerHTML = '';
   ramkaOstrzezen.hidden = lista.length === 0;
   for (const o of lista) {
@@ -190,7 +220,7 @@ async function odswiezOstrzezeniaFormularza() {
 
 // Pola, których zmiana może zmienić ostrzeżenie. 'input' działa przy każdym znaku,
 // 'change' przy polach wyboru (checkbox, data).
-for (const id of ['gatunek', 'dlugosc', 'data-godzina', 'wypuszczona']) {
+for (const id of ['gatunek', 'dlugosc', 'data-godzina', 'wypuszczona', 'metoda', 'lowisko']) {
   const pole = document.getElementById(id);
   pole.addEventListener('input', () => odswiezOstrzezeniaFormularza().catch(console.error));
   pole.addEventListener('change', () => odswiezOstrzezeniaFormularza().catch(console.error));
@@ -210,11 +240,13 @@ function statusDzis(g) {
   const md = miesiacDzien(terazLokalnie());
   const okreg = pobierzZasadyOkregu()[g.klucz] || {};
   const okresy = [...g.okresy];
-  if (okreg.od && okreg.do) okresy.push({ od: okreg.od, do: okreg.do });
+  if (okreg.od && okreg.do) okresy.push({ od: okreg.od, do: okreg.do, gdzie: 'Twoje zasady' });
+  const zasadyPZW = zasadyOkreguDlaGatunku(g, null); // ogólne zasady wybranego okręgu PZW
+  if (zasadyPZW) okresy.push(...zasadyPZW.okresy.map((o) => ({ ...o, gdzie: 'okręg' })));
   if (okresy.some((o) => dzienWOkresie(md, o.od, o.do))) {
     // Gdy każdy trafiony okres dotyczy tylko części wód – piszemy „część wód”.
     const trafione = okresy.filter((o) => dzienWOkresie(md, o.od, o.do));
-    const czesciowy = trafione.every((o) => o.gdzie && o.gdzie !== 'Twój okręg' && !o.gdzie.startsWith('wszystkie'));
+    const czesciowy = trafione.every((o) => o.gdzie && o.gdzie !== 'Twoje zasady' && o.gdzie !== 'okręg' && !o.gdzie.startsWith('wszystkie'));
     return { klasa: 'okres', tekst: czesciowy ? 'okres ochronny (część wód)' : 'okres ochronny' };
   }
   return null;
@@ -227,6 +259,11 @@ function skrotPrzepisow(g) {
   if (g.okresy.length) czesci.push(`ochrona ${g.okresy.map(opisOkresu).join(' lub ')}`);
   if (g.limit != null) czesci.push(`limit ${g.limit} szt./dobę`);
   if (!czesci.length && !g.obcy && !g.ochrona) czesci.push('brak wymiaru i okresu w przepisach ogólnopolskich');
+  // Wersja 18: wymiar z okręgu PZW, gdy jest inny niż ogólnopolski
+  const zasadyPZW = zasadyOkreguDlaGatunku(g, null);
+  if (zasadyPZW && zasadyPZW.wymiar && !g.wymiary.some((w) => w.cm === zasadyPZW.wymiar.cm)) {
+    czesci.push(`okręg: ${zasadyPZW.wymiar.cm} cm`);
+  }
   return czesci.join(' · ');
 }
 
@@ -274,7 +311,7 @@ function odswiezAtlas() {
     if (zasadyOkregu[g.klucz]) {
       const znak = document.createElement('span');
       znak.className = 'atlas-status status-okreg';
-      znak.textContent = 'Twój okręg';
+      znak.textContent = 'Twoje zasady';
       tekst.append(znak);
     }
     const skrot = document.createElement('div');
@@ -341,12 +378,34 @@ function szczegolyGatunku(g, okreg) {
   }
   if (g.obcy) wierszAtlasu(div, 'Gatunek obcy', 'nie wolno wypuścić – trzeba niezwłocznie uśmiercić');
 
-  // --- Formularz „Mój okręg” ---
+  // --- Regulamin wybranego okręgu PZW (wersja 18, okregi.js) ---
+  const opisPZW = opisZasadOkregu(g);
+  if (opisPZW) {
+    const blok = document.createElement('div');
+    blok.className = 'atlas-pzw';
+    wierszAtlasu(blok, opisPZW.tytul, opisPZW.ogolne);
+    if (opisPZW.lowiska.length) {
+      const szczeg = document.createElement('details'); // rozwijana lista, domyślnie zwinięta
+      const tytul = document.createElement('summary');
+      tytul.textContent = `Łowiska z własnymi zasadami (${opisPZW.lowiska.length})`;
+      const lista = document.createElement('ul');
+      for (const tekst of opisPZW.lowiska) {
+        const li = document.createElement('li');
+        li.textContent = tekst;
+        lista.append(li);
+      }
+      szczeg.append(tytul, lista);
+      blok.append(szczeg);
+    }
+    div.append(blok);
+  }
+
+  // --- Formularz „Moje dodatkowe zasady” (dawniej „Mój okręg”) ---
   const okregDiv = document.createElement('div');
   okregDiv.className = 'atlas-okreg';
   okregDiv.innerHTML = `
-    <b>Mój okręg PZW</b>
-    <p class="opis">Wpisz zasady ze swojego regulaminu, jeśli są ostrzejsze lub dodatkowe. Puste pole = brak.</p>
+    <b>Moje dodatkowe zasady</b>
+    <p class="opis">Np. z regulaminu łowiska albo okręgu, którego nie ma jeszcze w aplikacji. Puste pole = brak.</p>
     <div class="dwie-kolumny">
       <div><label>Wymiar (cm)</label><input class="okreg-wymiar" inputmode="decimal"></div>
       <div><label>Limit (szt./dobę)</label><input class="okreg-limit" inputmode="numeric"></div>
@@ -429,6 +488,6 @@ document.querySelectorAll('#filtr-atlasu button').forEach((przycisk) => {
 });
 document.getElementById('atlas-zrodlo').textContent =
   `Przepisy ogólnopolskie: ${ZRODLO_PRZEPISOW}. Stan na ${STAN_PRZEPISOW}. ` +
-  'Regulamin Twojego okręgu PZW może być ostrzejszy (np. większy wymiar szczupaka) i dodawać ' +
-  'wymiary oraz limity innym gatunkom (np. karp, okoń) – sprawdź go i wpisz w karcie gatunku w polu „Mój okręg”. ' +
+  'Regulamin okręgu PZW może być ostrzejszy – wybierz swój okręg na górze atlasu. Zasady, których nie ma ' +
+  'w aplikacji, wpisz w karcie gatunku w polu „Moje dodatkowe zasady”. ' +
   'Jeśli pierwszy lub ostatni dzień okresu ochronnego wypada w dzień ustawowo wolny od pracy, okres jest o ten dzień krótszy (nie dotyczy jesiotra).';
