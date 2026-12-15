@@ -14,7 +14,7 @@
 // Przeglądarka zauważy zmianę w sw.js, pobierze nowe pliki i usunie stare.
 // =====================================================================
 
-const WERSJA = 'v15'; // v15: regulamin Okręgu PZW Katowice (okregi-pzw.js, okregi.js)
+const WERSJA = 'v16'; // v16: łowiska z listy okręgu PZW albo własne / komercyjne
 
 // importScripts wczytuje inny plik .js do Service Workera. Bierzemy z niego
 // listę zdjęć atlasu (ZDJECIA_ATLASU), żeby nie przepisywać tu 56 nazw plików.

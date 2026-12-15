@@ -147,8 +147,13 @@ async function importujPlik(plik) {
           juzJest.gps = lowisko.gps;
           await zapiszRekord('lowiska', juzJest);
         }
-        // Wersja 18: tak samo łowisko z regulaminu okręgu PZW.
-        if (!juzJest.lowiskoPZW && lowisko.lowiskoPZW) {
+        // Wersja 18–19: tak samo rodzaj łowiska, okręg i łowisko z regulaminu PZW.
+        if (!juzJest.rodzaj && lowisko.rodzaj) {
+          juzJest.rodzaj = lowisko.rodzaj;
+          juzJest.okregPZW = lowisko.okregPZW || null;
+          juzJest.lowiskoPZW = lowisko.lowiskoPZW || null;
+          await zapiszRekord('lowiska', juzJest);
+        } else if (!juzJest.lowiskoPZW && lowisko.lowiskoPZW) {
           juzJest.lowiskoPZW = lowisko.lowiskoPZW;
           await zapiszRekord('lowiska', juzJest);
         }

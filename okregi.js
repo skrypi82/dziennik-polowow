@@ -6,7 +6,8 @@
 //   2. zasadyOkreguDlaGatunku() – zebranie zasad okręgu i łowiska dla gatunku,
 //   3. ostrzezeniaOkregu() – ostrzeżenia, których nie ma w przepisach
 //      ogólnopolskich (górny wymiar, limity grup, zakazy na łowisku…),
-//   4. lista wyboru okręgu w atlasie i lista „Łowisko w regulaminie” w formularzu łowiska.
+//   4. lista wyboru okręgu w atlasie,
+//   5. formularz łowiska: woda PZW (okręg + łowisko z listy) albo własne / komercyjne (wersja 19).
 // Korzysta z: dzienWOkresie, opisOkresu, miesiacDzien (atlas.js), poPolsku (app.js).
 // =====================================================================
 
@@ -22,8 +23,9 @@ function wybranyOkreg() {
 }
 
 // Łowisko z regulaminu po jego id (zwykle numer, np. '013').
-function znajdzLowiskoPZW(id) {
-  const okreg = wybranyOkreg();
+// kluczOkregu – np. 'katowice'; pominięty = okręg wybrany w atlasie.
+function znajdzLowiskoPZW(id, kluczOkregu) {
+  const okreg = kluczOkregu ? OKREGI_PZW[kluczOkregu] : wybranyOkreg();
   if (!okreg || !id) return null;
   return okreg.lowiska.find((l) => (l.id || l.nr) === id) || null;
 }
@@ -40,10 +42,11 @@ function nazwaLowiskaPZW(l) {
 //     limity: [{ gatunki, szt, gdzie }], zakazy, noKill, lowisko, okreg, uwaga }
 // Zasada łowiska ZASTĘPUJE ogólną zasadę okręgu dla tego samego gatunku
 // (np. okoń 20 cm na Paprocanach zamiast 15 cm), a okresy się sumują.
-function zasadyOkreguDlaGatunku(g, idLowiskaPZW) {
-  const okreg = wybranyOkreg();
+// kluczOkregu (wersja 19) – okręg zapisany przy łowisku; pominięty = okręg z atlasu.
+function zasadyOkreguDlaGatunku(g, idLowiskaPZW, kluczOkregu) {
+  const okreg = kluczOkregu ? OKREGI_PZW[kluczOkregu] : wybranyOkreg();
   if (!okreg || !g) return null;
-  const lowisko = znajdzLowiskoPZW(idLowiskaPZW);
+  const lowisko = znajdzLowiskoPZW(idLowiskaPZW, kluczOkregu);
   const nazwaL = lowisko ? `łowisko ${nazwaLowiskaPZW(lowisko)}` : '';
 
   const ogolne = lowisko && lowisko.zastepujeOgolne ? {} : (okreg.gatunki[g.nazwa] || {});
@@ -195,8 +198,6 @@ function opisZasadOkregu(g) {
 // ---------------------------------------------------------------------
 const wyborOkregu = document.getElementById('wybor-okregu');
 const infoOkregu = document.getElementById('info-okregu');
-const poleLowiskoPZW = document.getElementById('lowisko-pzw');
-const blokLowiskoPZW = document.getElementById('blok-lowisko-pzw');
 
 // Lista okręgów w atlasie
 for (const [klucz, okreg] of Object.entries(OKREGI_PZW)) {
@@ -216,8 +217,8 @@ function pokazInfoOkregu() {
   tytul.textContent = `Najważniejsze zasady: ${okreg.krotko}`;
   const p = document.createElement('p');
   p.className = 'opis';
-  p.textContent = `${okreg.zrodlo}. Stan na ${okreg.stan}. Wybierz łowisko z regulaminu w zakładce Łowiska ` +
-    '(przy edycji łowiska), żeby ostrzeżenia uwzględniały też jego zasady.';
+  p.textContent = `${okreg.zrodlo}. Stan na ${okreg.stan}. Ten okręg działa dla połowów bez łowiska ` +
+    'i dla łowisk dodanych przed wersją 19. Łowiska wybrane z listy w zakładce Łowiska mają zapisany własny okręg.';
   const lista = document.createElement('ul');
   for (const u of okreg.uwagiOgolne) {
     const li = document.createElement('li');
@@ -231,18 +232,58 @@ wyborOkregu.addEventListener('change', () => {
   if (wyborOkregu.value) localStorage.setItem(KLUCZ_OKREGU, wyborOkregu.value);
   else localStorage.removeItem(KLUCZ_OKREGU);
   pokazInfoOkregu();
-  odswiezListeLowiskPZW();
   odswiezAtlas();
-  odswiezListeLowisk().catch(console.error); // przy łowiskach widać „Regulamin: …”
+  odswiezListeLowisk().catch(console.error); // stare łowiska pokazują zasady wg wybranego okręgu
   odswiezOstrzezeniaFormularza().catch(console.error);
 });
 
-// Lista „Łowisko w regulaminie okręgu” w formularzu łowiska
+pokazInfoOkregu();
+
+// ---------------------------------------------------------------------
+// 5. Łowisko: woda PZW albo własne / komercyjne (wersja 19)
+// ---------------------------------------------------------------------
+// Łowisko w bazie może mieć pola:
+//   rodzaj: 'pzw' | 'wlasne'   – brak pola = łowisko sprzed wersji 19
+//   okregPZW: 'katowice'        – okręg, do którego należy woda
+//   lowiskoPZW: '013' | null    – łowisko z regulaminu; null = inne wody okręgu
+// przepisyLowiska() mówi, jakie zasady stosować do połowu z tego łowiska:
+//   { komercyjne: true }                 – tylko przepisy ogólnopolskie,
+//   { okregPZW: 'katowice', lowiskoPZW } – regulamin tego okręgu (i łowiska),
+//   { okregPZW: null, lowiskoPZW }       – okręg wybrany w atlasie (jak w wersji 18).
+function przepisyLowiska(l) {
+  if (!l) return { okregPZW: null, lowiskoPZW: null };
+  if (l.rodzaj === 'wlasne') return { komercyjne: true };
+  if (l.rodzaj === 'pzw') return { okregPZW: l.okregPZW || null, lowiskoPZW: l.lowiskoPZW || null };
+  return { okregPZW: null, lowiskoPZW: l.lowiskoPZW || null };
+}
+
+// Krótki opis do listy łowisk, np. „Okręg Katowice · 013 Paprocany”.
+function opisPrzepisowLowiska(l) {
+  if (l.rodzaj === 'wlasne') return 'własne / komercyjne (bez regulaminu PZW)';
+  const p = przepisyLowiska(l);
+  const okreg = p.okregPZW ? OKREGI_PZW[p.okregPZW] : (l.rodzaj === 'pzw' ? null : wybranyOkreg());
+  if (!okreg) return '';
+  const zRegulaminu = znajdzLowiskoPZW(p.lowiskoPZW, p.okregPZW);
+  return `${okreg.krotko} · ${zRegulaminu ? nazwaLowiskaPZW(zRegulaminu) : 'inne wody okręgu'}`;
+}
+
+const poleRodzajLowiska = document.getElementById('lowisko-rodzaj');
+const poleOkregLowiska = document.getElementById('lowisko-okreg');
+const poleLowiskoPZW = document.getElementById('lowisko-pzw');
+const blokLowiskoPZW = document.getElementById('blok-lowisko-pzw');
+const TYP_Z_REGULAMINU = { zbiornik: 'zbiornik', rzeka: 'rzeka' }; // typ z okregi-pzw.js -> typ wody łowiska
+
+for (const [klucz, okreg] of Object.entries(OKREGI_PZW)) {
+  const opcja = document.createElement('option');
+  opcja.value = klucz;
+  opcja.textContent = okreg.nazwa;
+  poleOkregLowiska.append(opcja);
+}
+
+// Lista łowisk wybranego okręgu, posortowana po numerze („numeric” – 9 przed 13).
 function odswiezListeLowiskPZW() {
-  const okreg = wybranyOkreg();
-  const poprzednia = poleLowiskoPZW.value;
-  blokLowiskoPZW.hidden = !okreg;
-  poleLowiskoPZW.innerHTML = '<option value="">– inne wody okręgu (zasady ogólne) –</option>';
+  const okreg = OKREGI_PZW[poleOkregLowiska.value];
+  poleLowiskoPZW.innerHTML = '<option value="">– inne wody okręgu (wpisz nazwę) –</option>';
   if (!okreg) return;
   const posortowane = [...okreg.lowiska].sort((a, b) => a.nr.localeCompare(b.nr, 'pl', { numeric: true }));
   for (const l of posortowane) {
@@ -251,8 +292,38 @@ function odswiezListeLowiskPZW() {
     opcja.textContent = nazwaLowiskaPZW(l);
     poleLowiskoPZW.append(opcja);
   }
-  poleLowiskoPZW.value = poprzednia;
 }
 
-pokazInfoOkregu();
-odswiezListeLowiskPZW();
+function pokazPolaRodzaju() {
+  blokLowiskoPZW.hidden = poleRodzajLowiska.value !== 'pzw';
+}
+
+// Ustawia pola przy dodawaniu (l = null) i przy edycji łowiska.
+function ustawPolaPZW(l) {
+  const domyslnyOkreg = localStorage.getItem(KLUCZ_OKREGU) || Object.keys(OKREGI_PZW)[0];
+  poleRodzajLowiska.value = l && l.rodzaj === 'wlasne' ? 'wlasne' : 'pzw';
+  poleOkregLowiska.value = (l && l.okregPZW) || (OKREGI_PZW[domyslnyOkreg] ? domyslnyOkreg : Object.keys(OKREGI_PZW)[0]);
+  odswiezListeLowiskPZW();
+  poleLowiskoPZW.value = (l && l.lowiskoPZW) || '';
+  pokazPolaRodzaju();
+}
+
+// Pola do zapisania w łowisku.
+function danePZWZFormularza() {
+  if (poleRodzajLowiska.value === 'wlasne') return { rodzaj: 'wlasne', okregPZW: null, lowiskoPZW: null };
+  return { rodzaj: 'pzw', okregPZW: poleOkregLowiska.value, lowiskoPZW: poleLowiskoPZW.value || null };
+}
+
+poleRodzajLowiska.addEventListener('change', pokazPolaRodzaju);
+poleOkregLowiska.addEventListener('change', odswiezListeLowiskPZW);
+
+// Wybór łowiska z listy wpisuje nazwę (np. „Paprocany 013”) i typ wody.
+// Nazwę można potem zmienić – liczy się wybór z listy, nie nazwa.
+poleLowiskoPZW.addEventListener('change', () => {
+  const l = znajdzLowiskoPZW(poleLowiskoPZW.value, poleOkregLowiska.value);
+  if (!l) return;
+  poleLowiskoNazwa.value = l.nr === 'IX' ? l.nazwa : `${l.nazwa} ${l.nr}`;   // lowiska.js
+  if (TYP_Z_REGULAMINU[l.typ]) poleLowiskoTyp.value = TYP_Z_REGULAMINU[l.typ];
+});
+
+ustawPolaPZW(null);

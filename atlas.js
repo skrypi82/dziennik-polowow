@@ -87,7 +87,7 @@ function opisOkresu(o) {
 }
 
 // Ostrzeżenia dla połowu. dane: { gatunek, dlugoscCm, dataGodzina, wypuszczona, metoda }.
-// kontekst (z kontekstPrzepisow niżej): { iloscDzis, nazwyDzis, lowiskoPZW, typWody }
+// kontekst (z kontekstPrzepisow niżej): { iloscDzis, nazwyDzis, lowiskoPZW, okregPZW, komercyjne, typWody }
 //   iloscDzis – ile ryb tego gatunku (niewypuszczonych) zapisano już tego dnia,
 //   nazwyDzis – nazwy (z atlasu) wszystkich zabranych dziś ryb – do limitów łącznych,
 //   lowiskoPZW, typWody – z łowiska połowu (wersja 18, regulamin okręgu).
@@ -98,7 +98,8 @@ function ostrzezeniaDlaPolowu(dane, kontekst = {}) {
   const wynik = [];
   const iloscDzis = kontekst.iloscDzis || 0;
   const okreg = pobierzZasadyOkregu()[g.klucz] || {}; // „Twoje zasady” wpisane ręcznie
-  const zasadyPZW = zasadyOkreguDlaGatunku(g, kontekst.lowiskoPZW); // okregi.js, null = brak okręgu
+  // okregi.js; null = brak okręgu. Łowisko własne / komercyjne – tylko przepisy ogólnopolskie (wersja 19).
+  const zasadyPZW = kontekst.komercyjne ? null : zasadyOkreguDlaGatunku(g, kontekst.lowiskoPZW, kontekst.okregPZW);
   const wypuszczona = !!dane.wypuszczona;
 
   if (g.obcy) {
@@ -162,11 +163,11 @@ function ostrzezeniaDlaPolowu(dane, kontekst = {}) {
 // Dane potrzebne do ostrzeżeń, które trzeba odczytać z bazy (wersja 18).
 // dane: { gatunek, dataGodzina, lowiskoId }; pominId – przy edycji nie liczymy edytowanego połowu.
 async function kontekstPrzepisow(dane, pominId) {
-  const kontekst = { iloscDzis: 0, nazwyDzis: [], lowiskoPZW: null, typWody: null };
+  const kontekst = { iloscDzis: 0, nazwyDzis: [], lowiskoPZW: null, okregPZW: null, komercyjne: false, typWody: null };
   if (dane.lowiskoId != null) {
     const lowisko = (await pobierzWszystkie('lowiska')).find((l) => l.id === dane.lowiskoId);
     if (lowisko) {
-      kontekst.lowiskoPZW = lowisko.lowiskoPZW || null;
+      Object.assign(kontekst, przepisyLowiska(lowisko)); // okregi.js: okręg, łowisko z regulaminu, komercyjne
       kontekst.typWody = lowisko.typWody || null;
     }
   }

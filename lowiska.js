@@ -122,9 +122,9 @@ async function odswiezListeLowisk() {
     szczegoly.className = 'polow-szczegoly';
     const czesci = [];
     if (lowisko.typWody) czesci.push(TYPY_WODY[lowisko.typWody]);
-    // Wersja 18: łowisko z regulaminu okręgu PZW (okregi.js)
-    const zRegulaminu = znajdzLowiskoPZW(lowisko.lowiskoPZW);
-    if (zRegulaminu) czesci.push(`regulamin: ${nazwaLowiskaPZW(zRegulaminu)}`);
+    // Wersja 19: okręg i łowisko z regulaminu albo „własne / komercyjne” (okregi.js)
+    const przepisy = opisPrzepisowLowiska(lowisko);
+    if (przepisy) czesci.push(przepisy);
     czesci.push(`połowy: ${ile}`);
     szczegoly.textContent = czesci.join(' · ');
 
@@ -183,7 +183,7 @@ function rozpocznijEdycjeLowiska(lowisko) {
   poleLowiskoTyp.value = lowisko.typWody || '';
   poleLowiskoWsp.value = wspolrzedneNaTekst(lowisko.gps);
   poleLowiskoNotatka.value = lowisko.notatka || '';
-  poleLowiskoPZW.value = lowisko.lowiskoPZW || ''; // okregi.js (wersja 18)
+  ustawPolaPZW(lowisko); // okregi.js – rodzaj, okręg i łowisko z regulaminu (wersja 19)
 
   document.getElementById('naglowek-formularza-lowiska').textContent = 'Edytuj łowisko';
   document.getElementById('przycisk-zapisz-lowisko').textContent = 'Zapisz zmiany';
@@ -195,6 +195,7 @@ function rozpocznijEdycjeLowiska(lowisko) {
 
 function wyczyscFormularzLowiska() {
   formularzLowiska.reset();
+  ustawPolaPZW(null); // okregi.js – po reset() ustawiamy z powrotem domyślny okręg
   usunWybranyPunkt(); // mapa.js – czerwone kółko wyboru znika razem z formularzem
   poleLowiskoId.value = '';
   document.getElementById('naglowek-formularza-lowiska').textContent = 'Dodaj łowisko';
@@ -259,9 +260,8 @@ formularzLowiska.addEventListener('submit', async (zdarzenie) => {
     gps, // null, gdy nie podano
     notatka: poleLowiskoNotatka.value.trim(),
   };
-  // Wersja 18: łowisko z regulaminu okręgu – zapisujemy tylko, gdy lista jest widoczna,
-  // żeby wyłączenie okręgu w atlasie nie kasowało wcześniejszego wyboru.
-  if (!blokLowiskoPZW.hidden) dane.lowiskoPZW = poleLowiskoPZW.value || null;
+  // Wersja 19: rodzaj łowiska, okręg i łowisko z regulaminu (okregi.js)
+  Object.assign(dane, danePZWZFormularza());
 
   try {
     if (edytowaneId === null) {
