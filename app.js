@@ -322,14 +322,20 @@ const KROTKIE_NAZWY_METOD = {
 
 // Obrazki gatunków (folder grafika/) dla połowów bez własnego zdjęcia.
 // Klucz to nazwa gatunku małymi literami i bez polskich znaków (kluczGatunku).
+// Wersja 17: usunięte błędne „lin” (to była płoć) i „amur” (to był karp).
+// Gatunki spoza tej listy biorą prawdziwe zdjęcie z atlasu (obrazekGatunku niżej).
 const OBRAZKI_GATUNKOW = {
   karp: 'grafika/ryba-karp.jpg',
-  amur: 'grafika/ryba-karp.jpg',
   szczupak: 'grafika/ryba-szczupak.jpg',
   leszcz: 'grafika/ryba-leszcz.jpg',
-  lin: 'grafika/ryba-lin.jpg',
   okon: 'grafika/ryba-okon.jpg',
 };
+
+// Najpierw obrazek z projektu graficznego, potem zdjęcie z atlasu, inaczej null.
+function obrazekGatunku(gatunek) {
+  const zAtlasu = typeof zdjecieGatunku === 'function' ? zdjecieGatunku(gatunek) : null;
+  return OBRAZKI_GATUNKOW[kluczGatunku(gatunek)] || (zAtlasu && zAtlasu.plik) || null;
+}
 
 // "Okoń " -> "okon": małe litery, bez spacji na brzegach i bez polskich znaków.
 // normalize('NFD') rozkłada "ń" na "n" + kreskę, a replace usuwa same kreski.
@@ -360,8 +366,8 @@ function naglowekKarty(polow, nazwaLowiska) {
     img.alt = `Zdjęcie: ${polow.gatunek}`;
     img.className = 'miniatura';
     obraz.append(img);
-  } else if (OBRAZKI_GATUNKOW[kluczGatunku(polow.gatunek)]) {
-    obraz.style.backgroundImage = `url("${OBRAZKI_GATUNKOW[kluczGatunku(polow.gatunek)]}")`;
+  } else if (obrazekGatunku(polow.gatunek)) {
+    obraz.style.backgroundImage = `url("${obrazekGatunku(polow.gatunek)}")`;
   } else {
     obraz.classList.add('bez-obrazka'); // inny gatunek: zielone tło z dużą ikoną ryby
   }

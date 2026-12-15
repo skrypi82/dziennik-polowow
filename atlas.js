@@ -28,6 +28,13 @@ function znajdzGatunek(nazwa) {
   return INDEKS_ATLASU.get(kluczGatunku(nazwa)) || null;
 }
 
+// Zdjęcie gatunku z atlas-zdjecia.js (wersja 17) albo null.
+// Działa też dla innych nazw, np. „amur” → Amur biały, bo szuka przez znajdzGatunek.
+function zdjecieGatunku(nazwa) {
+  const g = znajdzGatunek(nazwa);
+  return g ? ZDJECIA_ATLASU[g.nazwa] || null : null;
+}
+
 // ---------------------------------------------------------------------
 // 2. Mój okręg – zasady wpisane przez użytkownika (localStorage)
 // ---------------------------------------------------------------------
@@ -244,10 +251,11 @@ function odswiezAtlas() {
     // --- Góra karty: obrazek (jeśli jest), nazwa, plakietka, skrót przepisów ---
     const gora = document.createElement('div');
     gora.className = 'atlas-gora';
-    if (g.obraz) {
+    const zdj = ZDJECIA_ATLASU[g.nazwa];
+    if (zdj) {
       const img = document.createElement('div');
       img.className = 'atlas-obraz';
-      img.style.backgroundImage = `url("${g.obraz}")`;
+      img.style.backgroundImage = `url("${zdj.plik}")`;
       gora.append(img);
     }
     const tekst = document.createElement('div');
@@ -298,6 +306,27 @@ function wierszAtlasu(rodzic, etykieta, tekst) {
 function szczegolyGatunku(g, okreg) {
   const div = document.createElement('div');
   div.className = 'atlas-wiecej';
+
+  // --- Duże zdjęcie z podpisem: autor i licencja (wymaga tego licencja CC) ---
+  const zdj = ZDJECIA_ATLASU[g.nazwa];
+  if (zdj) {
+    const figura = document.createElement('figure');
+    figura.className = 'atlas-zdjecie';
+    const img = document.createElement('img');
+    img.src = zdj.plik;
+    img.alt = `${zdj.ilustracja ? 'Ilustracja' : 'Zdjęcie'}: ${g.nazwa}`;
+    img.loading = 'lazy'; // przeglądarka wczyta je dopiero, gdy będzie potrzebne
+    const podpis = document.createElement('figcaption');
+    podpis.append(`${zdj.ilustracja ? 'Ilustracja' : 'Fot.'}: ${zdj.autor}, ${zdj.licencja}, `);
+    const link = document.createElement('a');
+    link.href = zdj.zrodlo;
+    link.target = '_blank';   // otwiera w nowej karcie, aplikacja zostaje otwarta
+    link.rel = 'noopener';
+    link.textContent = 'Wikimedia Commons';
+    podpis.append(link);
+    figura.append(img, podpis);
+    div.append(figura);
+  }
 
   wierszAtlasu(div, 'Jak rozpoznać', g.cechy);
   wierszAtlasu(div, 'Wymiar ochronny', g.wymiary.length

@@ -14,7 +14,11 @@
 // Przeglądarka zauważy zmianę w sw.js, pobierze nowe pliki i usunie stare.
 // =====================================================================
 
-const WERSJA = 'v13'; // v13: atlas ryb i ostrzeżenia o przepisach (atlas-dane.js, atlas.js)
+const WERSJA = 'v14'; // v14: prawdziwe zdjęcia gatunków w atlasie (atlas-zdjecia.js, grafika/atlas/)
+
+// importScripts wczytuje inny plik .js do Service Workera. Bierzemy z niego
+// listę zdjęć atlasu (ZDJECIA_ATLASU), żeby nie przepisywać tu 56 nazw plików.
+importScripts('./atlas-zdjecia.js');
 const NAZWA_CACHE = `dziennik-polowow-${WERSJA}`;
 
 // Wszystkie pliki potrzebne do działania aplikacji bez internetu.
@@ -33,6 +37,7 @@ const PLIKI_APLIKACJI = [
   './start.js',
   './doradca.js',
   './atlas-dane.js',
+  './atlas-zdjecia.js',
   './atlas.js',
   './grafika/jezioro.jpg',
   './grafika/kafel-dodaj.jpg',
@@ -43,10 +48,11 @@ const PLIKI_APLIKACJI = [
   './grafika/las.jpg',
   './grafika/ryba-karp.jpg',
   './grafika/ryba-leszcz.jpg',
-  './grafika/ryba-lin.jpg',
   './grafika/ryba-okon.jpg',
   './grafika/ryba-szczupak.jpg',
   './grafika/trawa.jpg',
+  // Zdjęcia atlasu: „...” rozkłada listę z atlas-zdjecia.js na pojedyncze adresy.
+  ...Object.values(ZDJECIA_ATLASU).map((z) => './' + z.plik),
   './mapa.js',
   './biblioteki/leaflet/leaflet.js',
   './biblioteki/leaflet/leaflet.css',

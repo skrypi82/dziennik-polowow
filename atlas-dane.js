@@ -33,7 +33,7 @@ const ZRODLO_PRZEPISOW = 'Rozporządzenie MRiRW z 12 lipca 2023 r. (Dz.U. 2023 p
 //   ochrona                – 'ścisła' | 'częściowa' | null (ochrona gatunkowa)
 //   obcy                   – true: nie wolno wypuścić, trzeba niezwłocznie uśmiercić
 //   cechy                  – jak rozpoznać
-//   obraz                  – obrazek z folderu grafika/ (jeśli jest)
+//   (zdjęcia gatunków są w osobnym pliku atlas-zdjecia.js – wersja 17)
 const GATUNKI_ATLASU = [
   // ----- Gatunki z wymiarem lub okresem ochronnym w rozporządzeniu -----
   { nazwa: 'Boleń', lacina: 'Leuciscus aspius', wymiary: [{ cm: 40 }], okresy: [],
@@ -53,7 +53,7 @@ const GATUNKI_ATLASU = [
     cechy: 'Mały, smukły, srebrny, płetwa odbytowa wklęsła, pysk lekko dolny.' },
   { nazwa: 'Kleń', lacina: 'Squalius cephalus', wymiary: [{ cm: 25 }], okresy: [],
     cechy: 'Duża, szeroka głowa i duży pysk, łuski z ciemnym obrzeżem (siateczka). Płetwa odbytowa wypukła (u jazia wklęsła).' },
-  { nazwa: 'Lin', lacina: 'Tinca tinca', wymiary: [{ cm: 25 }], okresy: [], obraz: 'grafika/ryba-lin.jpg',
+  { nazwa: 'Lin', lacina: 'Tinca tinca', wymiary: [{ cm: 25 }], okresy: [],
     cechy: 'Oliwkowo-złoty, śluzowaty, bardzo drobne łuski, zaokrąglone płetwy, czerwone oczy, 2 krótkie wąsiki.' },
   { nazwa: 'Lipień', lacina: 'Thymallus thymallus', wymiary: [{ cm: 30 }], okresy: [{ od: '03-01', do: '05-31' }],
     cechy: 'Bardzo wysoka, kolorowa płetwa grzbietowa („chorągiewka”), płetwa tłuszczowa, mały pysk.' },
@@ -80,7 +80,7 @@ const GATUNKI_ATLASU = [
     cechy: 'Mała, srebrna, pysk górny (dolna szczęka wystaje), płetwa tłuszczowa.' },
   { nazwa: 'Sum', lacina: 'Silurus glanis', wymiary: [{ cm: 70 }], okresy: [{ od: '01-01', do: '05-31' }],
     cechy: 'Bez łusek, ogromna płaska głowa, 2 długie wąsy na górnej szczęce i 4 krótkie na dolnej, bardzo długa płetwa odbytowa.' },
-  { nazwa: 'Szczupak', lacina: 'Esox lucius', wymiary: [{ cm: 45 }], okresy: [{ od: '01-01', do: '04-30' }], obraz: 'grafika/ryba-szczupak.jpg',
+  { nazwa: 'Szczupak', lacina: 'Esox lucius', wymiary: [{ cm: 45 }], okresy: [{ od: '01-01', do: '04-30' }],
     cechy: 'Wydłużony, pysk „kaczy dziób” pełen zębów, płetwa grzbietowa daleko z tyłu nad odbytową, zielone ubarwienie w jasne plamki.' },
   { nazwa: 'Świnka', lacina: 'Chondrostoma nasus', wymiary: [{ cm: 25 }], okresy: [{ od: '01-01', do: '05-15' }],
     cechy: 'Pysk dolny, poprzeczny, z ostrą, zrogowaciałą krawędzią, czarna wyściółka otrzewnej, płetwy czerwonawe.' },
@@ -100,17 +100,17 @@ const GATUNKI_ATLASU = [
 
   // ----- Popularne gatunki bez wymiaru i okresu w rozporządzeniu -----
   // (wymiary i limity może dla nich ustalić regulamin okręgu PZW)
-  { nazwa: 'Karp', lacina: 'Cyprinus carpio', wymiary: [], okresy: [], obraz: 'grafika/ryba-karp.jpg',
+  { nazwa: 'Karp', lacina: 'Cyprinus carpio', wymiary: [], okresy: [],
     cechy: '4 wąsiki (2 długie, 2 krótkie), długa płetwa grzbietowa z ząbkowanym promieniem. Odmiany: pełnołuski, lustrzeń, golec.' },
-  { nazwa: 'Amur biały', lacina: 'Ctenopharyngodon idella', inne: ['amur'], wymiary: [], okresy: [], obraz: 'grafika/ryba-karp.jpg',
+  { nazwa: 'Amur biały', lacina: 'Ctenopharyngodon idella', inne: ['amur'], wymiary: [], okresy: [],
     cechy: 'Wydłużony, walcowaty, duże łuski z ciemnym obrzeżem, szeroka głowa, bez wąsików, krótka płetwa grzbietowa.' },
-  { nazwa: 'Leszcz', lacina: 'Abramis brama', wymiary: [], okresy: [], obraz: 'grafika/ryba-leszcz.jpg',
+  { nazwa: 'Leszcz', lacina: 'Abramis brama', wymiary: [], okresy: [],
     cechy: 'Bardzo wysoki, bocznie spłaszczony, długa płetwa odbytowa, pysk wysuwany. Duże okazy złociste, młode srebrne (podobne do krąpia).' },
   { nazwa: 'Krąp', lacina: 'Blicca bjoerkna', wymiary: [], okresy: [],
     cechy: 'Podobny do leszcza, ale nasada płetw parzystych czerwonawa, większe oko i łuski, krótsza płetwa odbytowa.' },
   { nazwa: 'Płoć', lacina: 'Rutilus rutilus', wymiary: [], okresy: [],
     cechy: 'Srebrna, czerwone oko, pysk końcowy, płetwa grzbietowa zaczyna się NAD nasadą płetw brzusznych (u wzdręgi za nią).' },
-  { nazwa: 'Okoń', lacina: 'Perca fluviatilis', wymiary: [], okresy: [], obraz: 'grafika/ryba-okon.jpg',
+  { nazwa: 'Okoń', lacina: 'Perca fluviatilis', wymiary: [], okresy: [],
     cechy: 'Ciemne poprzeczne pręgi, pierwsza płetwa grzbietowa kolczasta z czarną plamą, pomarańczowe płetwy brzuszne.' },
   { nazwa: 'Karaś srebrzysty', lacina: 'Carassius gibelio', inne: ['karaś', 'karaś srebrny'], wymiary: [], okresy: [],
     cechy: 'Srebrny, bez wąsików, wklęsła płetwa grzbietowa, czarna wyściółka otrzewnej.' },
