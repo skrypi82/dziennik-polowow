@@ -14,7 +14,7 @@
 // Przeglądarka zauważy zmianę w sw.js, pobierze nowe pliki i usunie stare.
 // =====================================================================
 
-const WERSJA = 'v7'; // v7: przypomnienie o kopii
+const WERSJA = 'v8'; // v8: statystyki (statystyki.js)
 const NAZWA_CACHE = `dziennik-polowow-${WERSJA}`;
 
 // Wszystkie pliki potrzebne do działania aplikacji bez internetu.
@@ -29,6 +29,7 @@ const PLIKI_APLIKACJI = [
   './app.js',
   './lowiska.js',
   './wyprawy.js',
+  './statystyki.js',
   './kopia.js',
   './manifest.json',
   './ikony/ikona-192.png',

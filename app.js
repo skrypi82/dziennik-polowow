@@ -596,6 +596,10 @@ function pokazZakladke(nazwa) {
   document.querySelectorAll('[id^="widok-"]').forEach((widok) => {
     widok.hidden = widok.id !== `widok-${nazwa}`;
   });
+  // Statystyki liczymy przy każdym wejściu w zakładkę, więc zawsze są aktualne.
+  if (nazwa === 'statystyki') {
+    odswiezStatystyki().catch((blad) => console.error('Błąd statystyk:', blad));
+  }
   window.scrollTo(0, 0);
 }
 

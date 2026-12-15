@@ -28,6 +28,7 @@
     <button type="button" data-zakladka="polowy" class="aktywna">Połowy</button>
     <button type="button" data-zakladka="wyprawy">Wyprawy</button>
     <button type="button" data-zakladka="lowiska">Łowiska</button>
+    <button type="button" data-zakladka="statystyki">Statystyki</button>
   </nav>
 
   <main>
@@ -259,6 +260,30 @@
       <ul id="lista-lowisk" class="lista"></ul>
     </section>
   </div>
+
+  <!-- ===================== WIDOK: STATYSTYKI ===================== -->
+  <div id="widok-statystyki" hidden>
+    <section>
+      <h2>Statystyki</h2>
+      <!-- Filtry w jednym rzędzie nad wynikami (statystyki.js) -->
+      <div class="dwie-kolumny">
+        <div>
+          <label for="filtr-gatunek">Gatunek</label>
+          <select id="filtr-gatunek"><option value="">wszystkie gatunki</option></select>
+        </div>
+        <div>
+          <label for="filtr-okres">Okres</label>
+          <select id="filtr-okres">
+            <option value="wszystko">cały dziennik</option>
+            <option value="rok">ten rok</option>
+            <option value="30dni">ostatnie 30 dni</option>
+          </select>
+        </div>
+      </div>
+    </section>
+    <!-- Tu statystyki.js wstawia sekcje z wynikami -->
+    <div id="wyniki-statystyk"></div>
+  </div>
   </main>
 
   <!-- Kolejność ma znaczenie: najpierw db.js (baza), metody.js (lista pól) i pogoda.js,
@@ -270,6 +295,7 @@
   <script src="app.js"></script>
   <script src="lowiska.js"></script>
   <script src="wyprawy.js"></script>
+  <script src="statystyki.js"></script>
   <!-- kopia.js na końcu, bo korzysta z funkcji z pozostałych plików -->
   <script src="kopia.js"></script>
 </body>

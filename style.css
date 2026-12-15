@@ -353,3 +353,78 @@ p.blad-tekst {
 .przypomnienie p {
   margin: 0 0 4px;
 }
+
+/* ===== Statystyki (etap 2) ===== */
+
+/* Cztery zakładki muszą zmieścić się na wąskim ekranie */
+.zakladki button {
+  font-size: 0.9rem;
+  padding: 12px 4px;
+}
+
+.kafelki {
+  display: grid;
+  grid-template-columns: 1fr 1fr;  /* dwa kafelki w rzędzie */
+  gap: 8px;
+}
+
+.kafelek {
+  background: #eef3f1;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.kafelek-liczba {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.kafelek-opis {
+  font-size: 0.85rem;
+  color: #5a6b66;
+}
+
+.rekord {
+  margin: 12px 0 0;
+  font-weight: 600;
+}
+
+.pasek-wiersz {
+  margin: 10px 0;
+}
+
+.pasek-gora {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.95rem;
+}
+
+.pasek-wartosc {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Tor: jasne tło na całą szerokość; pasek: wartość.
+   Pasek ma zaokrąglony tylko koniec (prawa strona), początek jest prosty. */
+.pasek-tor {
+  height: 12px;
+  margin: 4px 0 2px;
+  background: #e3e9e7;
+  border-radius: 0 4px 4px 0;
+}
+
+.pasek {
+  height: 100%;
+  background: #1f5f4f;
+  border-radius: 0 4px 4px 0;
+}
+
+.malo-danych {
+  font-size: 0.75rem;
+  color: #8a5a00;
+  background: #fff4d6;
+  border-radius: 4px;
+  padding: 1px 6px;
+  white-space: nowrap;
+}
