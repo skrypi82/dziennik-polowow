@@ -319,11 +319,37 @@ poleOkregLowiska.addEventListener('change', odswiezListeLowiskPZW);
 
 // Wybór łowiska z listy wpisuje nazwę (np. „Paprocany 013”) i typ wody.
 // Nazwę można potem zmienić – liczy się wybór z listy, nie nazwa.
+// Ostatnie współrzędne wpisane automatycznie – żeby przy zmianie wyboru na łowisko
+// bez położenia nie zostały współrzędne poprzedniego (ale własnych nie kasujemy).
+let gpsWpisanyZListy = '';
+
 poleLowiskoPZW.addEventListener('change', () => {
   const l = znajdzLowiskoPZW(poleLowiskoPZW.value, poleOkregLowiska.value);
+  if (gpsWpisanyZListy && poleLowiskoWsp.value === gpsWpisanyZListy) {
+    poleLowiskoWsp.value = '';
+    usunWybranyPunkt(); // mapa.js
+  }
+  gpsWpisanyZListy = '';
   if (!l) return;
   poleLowiskoNazwa.value = l.nr === 'IX' ? l.nazwa : `${l.nazwa} ${l.nr}`;   // lowiska.js
   if (TYP_Z_REGULAMINU[l.typ]) poleLowiskoTyp.value = TYP_Z_REGULAMINU[l.typ];
+
+  // Wersja 20: położenie łowiska z danych (OpenStreetMap). Wpisujemy je w pole GPS
+  // i pokazujemy czerwonym kółkiem na mapie – zawsze można je poprawić.
+  if (l.gps) {
+    poleLowiskoWsp.value = wspolrzedneNaTekst(l.gps);   // lowiska.js
+    gpsWpisanyZListy = poleLowiskoWsp.value;
+    if (mapa) {                                          // mapa.js (null, gdy mapa się nie wczytała)
+      pokazWybranyPunkt(l.gps.lat, l.gps.lon);
+      pokazNaMapie(l.gps);
+    }
+    pokazKomunikatLowiska(l.gpsPrzyblizone
+      ? 'Wpisano PRZYBLIŻONE położenie (rzeka lub niepewne dopasowanie nazwy). Sprawdź je na mapie i w razie potrzeby popraw przyciskiem „Wybierz na mapie”.'
+      : 'Wpisano położenie łowiska z mapy OpenStreetMap. Możesz je poprawić.', true);
+  } else {
+    pokazKomunikatLowiska('Tego łowiska nie ma jeszcze na mapie w aplikacji – wskaż je przyciskiem „Wybierz na mapie” ' +
+      'albo „Wstaw moje obecne położenie”.', true);
+  }
 });
 
 ustawPolaPZW(null);
