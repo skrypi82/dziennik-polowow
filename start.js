@@ -113,6 +113,7 @@ async function pokazPogodeStart(polowy, lowiska, trwajaca) {
   if (!lowisko) lowisko = zGps[0];
   if (!lowisko) {
     pasek.hidden = true;
+    odswiezDoradce(null); // doradca (doradca.js) bez pogody pokaże tylko wyjaśnienie
     return;
   }
 
@@ -126,10 +127,13 @@ async function pokazPogodeStart(polowy, lowiska, trwajaca) {
     ustawTekst('start-wiatr', `wiatr ${w.wiatrKmh} km/h`);
     ustawTekst('start-pogoda-miejsce', `teraz nad: ${lowisko.nazwa}`);
     pasek.hidden = false;
+    // Wersja 15: ta sama pogoda trafia do doradcy „Dziś warto” (doradca.js).
+    odswiezDoradce(w).catch((b) => console.error('Błąd doradcy:', b));
   } catch (blad) {
     // Najczęściej brak zasięgu. To nie błąd aplikacji, więc tylko chowamy pasek.
     console.warn('Pogoda na ekranie Start niedostępna:', blad.message);
     pasek.hidden = true;
+    odswiezDoradce(null);
   }
 }
 

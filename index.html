@@ -54,6 +54,16 @@
         <span class="kafel-tekst"><b>Dodaj połów</b><span>pogoda i księżyc zapiszą się same</span></span>
       </button>
 
+      <!-- Doradca „Dziś warto” (wersja 15, doradca.js) – pogoda dziś kontra Twoje połowy -->
+      <div id="start-doradca" class="kafel kafel-szeroki kafel-doradca" hidden>
+        <div class="doradca-naglowek">
+          <svg class="ikona" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6v4M24 38v4M6 24h4M38 24h4M11 11l3 3M34 34l3 3M11 37l3-3M34 14l3-3"/><circle cx="24" cy="24" r="8"/></svg>
+          <b>Dziś warto</b>
+        </div>
+        <ul id="doradca-lista" class="doradca-lista"></ul>
+        <p id="doradca-info" class="doradca-info"></p>
+      </div>
+
       <button type="button" class="kafel kafel-wyprawy" data-idz-do="wyprawy">
         <svg class="ikona" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 40 34 8M34 8l4 2M12 36c4 2 6 0 6-4"/><path d="M34 8c4 10 6 20 4 30"/><circle cx="38" cy="40" r="3"/></svg>
         <span class="kafel-tekst"><b>Wyprawy</b><span id="start-wyprawy-opis"></span></span>
@@ -379,6 +389,7 @@
   <script src="mapa.js"></script>
   <script src="wyprawy.js"></script>
   <script src="statystyki.js"></script>
+  <script src="doradca.js"></script>
   <script src="start.js"></script>
   <!-- kopia.js na końcu, bo korzysta z funkcji z pozostałych plików -->
   <script src="kopia.js"></script>

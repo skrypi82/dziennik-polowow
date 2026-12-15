@@ -14,7 +14,7 @@
 // Przeglądarka zauważy zmianę w sw.js, pobierze nowe pliki i usunie stare.
 // =====================================================================
 
-const WERSJA = 'v11'; // v11: wygląd „wśród natury” – ekran Start, kafelki, grafika/
+const WERSJA = 'v12'; // v12: doradca „Dziś warto” (doradca.js)
 const NAZWA_CACHE = `dziennik-polowow-${WERSJA}`;
 
 // Wszystkie pliki potrzebne do działania aplikacji bez internetu.
@@ -31,6 +31,7 @@ const PLIKI_APLIKACJI = [
   './wyprawy.js',
   './statystyki.js',
   './start.js',
+  './doradca.js',
   './grafika/jezioro.jpg',
   './grafika/kafel-dodaj.jpg',
   './grafika/kafel-ksiezyc.jpg',

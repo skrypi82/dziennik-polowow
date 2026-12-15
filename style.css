@@ -659,6 +659,80 @@ button.kafel:active {
 .krajobraz-trawa { background-image: url("grafika/trawa.jpg"); }
 .krajobraz-las   { background-image: url("grafika/las.jpg"); }
 
+/* ===== Doradca „Dziś warto” (wersja 15) ===== */
+.kafel-doradca {
+  flex-direction: column;     /* zwykły kafel-szeroki układa rzeczy w rzędzie */
+  align-items: stretch;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.doradca-naglowek {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--glowny);
+  font-size: 1.15rem;
+}
+
+.doradca-naglowek .ikona {
+  width: 28px;
+  height: 28px;
+  color: var(--akcent);
+}
+
+.doradca-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.doradca-gatunek {
+  padding: 10px 0 10px 12px;
+  border-left: 4px solid var(--ramka);
+  margin-bottom: 8px;
+}
+
+.doradca-gora {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.doradca-gora b {
+  font-size: 1.05rem;
+}
+
+/* Ocena jako kolorowa plakietka; kolor zależy od klasy poziomu */
+.doradca-ocena {
+  padding: 2px 10px;
+  border-radius: 10px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  background: #ece7dc;
+  color: var(--tekst-slaby);
+}
+
+.poziom-dobre { border-left-color: #2e8b57; }
+.poziom-dobre .doradca-ocena { background: #d8efe0; color: #1f6b3f; }
+.poziom-niezle { border-left-color: var(--akcent); }
+.poziom-niezle .doradca-ocena { background: #fbe4d0; color: #9a4c12; }
+.poziom-slabe { border-left-color: #b9b2a3; }
+
+.doradca-powody,
+.doradca-podpowiedz,
+.doradca-info {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  color: var(--tekst-slaby);
+}
+
+.doradca-podpowiedz {
+  color: var(--glowny);
+  font-weight: 600;
+}
+
 /* ===== Ekran Połowy: nagłówek z przyciskiem "+" i filtr gatunków ===== */
 
 .naglowek-polowy {
