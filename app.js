@@ -188,13 +188,26 @@ async function odswiezListe() {
   adresyMiniatur.forEach((adres) => URL.revokeObjectURL(adres));
   adresyMiniatur = [];
 
+  // Wersja 14: przyciski filtra gatunków nad listą (Wszystkie, Karp, Szczupak...).
+  narysujFiltrGatunkow(polowy);
+
   if (polowy.length === 0) {
-    listaPolowow.innerHTML = '<li>Brak zapisanych połowów.</li>';
+    listaPolowow.innerHTML = '<li class="lista-pusta">Brak zapisanych połowów.</li>';
     return;
   }
 
   for (const polow of polowy) {
     const li = document.createElement('li');
+    li.className = 'karta-polowu';
+    // Metoda i gatunek jako atrybuty: style.css nadaje po metodzie kolor,
+    // a filtr gatunków (niżej) ukrywa karty po gatunku.
+    li.dataset.metoda = polow.metoda;
+    li.dataset.gatunek = kluczGatunku(polow.gatunek);
+
+    // Wersja 14: wszystkie dotychczasowe szczegóły trafiają do bloku "wiecej",
+    // widocznego dopiero po stuknięciu karty. Treść szczegółów się nie zmieniła.
+    const wiecej = document.createElement('div');
+    wiecej.className = 'polow-wiecej';
 
     // Tytuł: "Karp – 8,4 kg, 72 cm"
     // "!= null" pomija i null, i brak pola (undefined) – np. w połowie z importu.
@@ -228,19 +241,9 @@ async function odswiezListe() {
     elSzczegoly.className = 'polow-szczegoly';
     elSzczegoly.textContent = szczegoly.join(' · ');
 
-    li.append(elTytul, elSzczegoly);
+    wiecej.append(elTytul, elSzczegoly);
 
-    // Miniatura zdjęcia (krok 5). Kliknięcie powiększa ją na całą szerokość i z powrotem.
-    if (polow.zdjecie instanceof Blob) {
-      const adres = URL.createObjectURL(polow.zdjecie);
-      adresyMiniatur.push(adres);
-      const img = document.createElement('img');
-      img.src = adres;
-      img.alt = `Zdjęcie: ${polow.gatunek}`;
-      img.className = 'miniatura';
-      img.addEventListener('click', () => img.classList.toggle('powiekszona'));
-      li.append(img);
-    }
+    // Zdjęcie (krok 5) jest teraz na górze karty – rysuje je naglowekKarty() niżej.
 
     // Pola metody, np. "Zestaw: włosowy · Kulka – rozmiar: 20 mm".
     // "|| {}" – połowy zapisane przed dodaniem pól metody nie mają tego obiektu.
@@ -256,7 +259,7 @@ async function odswiezListe() {
       const elMetoda = document.createElement('div');
       elMetoda.className = 'polow-szczegoly';
       elMetoda.textContent = opisyPol.join(' · ');
-      li.append(elMetoda);
+      wiecej.append(elMetoda);
     }
 
     // Pogoda, księżyc i GPS – osobne linijki pod szczegółami połowu.
@@ -264,14 +267,14 @@ async function odswiezListe() {
       const el = document.createElement('div');
       el.className = 'polow-szczegoly';
       el.textContent = tekst;
-      li.append(el);
+      wiecej.append(el);
     }
 
     if (polow.notatka) {
       const elNotatka = document.createElement('div');
       elNotatka.className = 'polow-szczegoly';
       elNotatka.textContent = `Notatka: ${polow.notatka}`;
-      li.append(elNotatka);
+      wiecej.append(elNotatka);
     }
 
     // Przyciski "Edytuj" i "Usuń" (edycja połowu).
@@ -288,11 +291,177 @@ async function odswiezListe() {
     usun.textContent = 'Usuń';
     usun.addEventListener('click', () => usunPolow(polow));
     przyciski.append(edytuj, usun);
-    li.append(przyciski);
+    wiecej.append(przyciski);
+
+    // Góra karty: zdjęcie (albo obrazek gatunku), metoda, gatunek, miara, łowisko i data.
+    li.append(naglowekKarty(polow, nazwaLowiska), wiecej);
+
+    // Stuknięcie karty rozwija ją na całą szerokość i pokazuje szczegóły.
+    // Stuknięcie przycisku (Edytuj/Usuń) nie zwija karty – stąd sprawdzenie closest('button').
+    li.addEventListener('click', (zdarzenie) => {
+      if (zdarzenie.target.closest('button')) return;
+      li.classList.toggle('rozwiniete');
+    });
 
     listaPolowow.append(li);
   }
+  zastosujFiltrGatunku();
 }
+
+// ---------------------------------------------------------------------
+// Karty połowów i filtr gatunków (wersja 14)
+// ---------------------------------------------------------------------
+
+// Krótkie nazwy metod na plakietce w rogu zdjęcia.
+const KROTKIE_NAZWY_METOD = {
+  karpiowanie: 'Karpiowanie',
+  feeder: 'Feeder',
+  spinning: 'Spinning',
+  splawik: 'Spławik',
+};
+
+// Obrazki gatunków (folder grafika/) dla połowów bez własnego zdjęcia.
+// Klucz to nazwa gatunku małymi literami i bez polskich znaków (kluczGatunku).
+const OBRAZKI_GATUNKOW = {
+  karp: 'grafika/ryba-karp.jpg',
+  amur: 'grafika/ryba-karp.jpg',
+  szczupak: 'grafika/ryba-szczupak.jpg',
+  leszcz: 'grafika/ryba-leszcz.jpg',
+  lin: 'grafika/ryba-lin.jpg',
+  okon: 'grafika/ryba-okon.jpg',
+};
+
+// "Okoń " -> "okon": małe litery, bez spacji na brzegach i bez polskich znaków.
+// normalize('NFD') rozkłada "ń" na "n" + kreskę, a replace usuwa same kreski.
+// "ł" nie rozkłada się w ten sposób, więc zamieniamy je osobno.
+function kluczGatunku(gatunek) {
+  return gatunek.trim().toLowerCase()
+    .replace(/ł/g, 'l')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+// Ikona ryby (ten sam rysunek co w dolnym pasku).
+const IKONA_RYBY = '<svg class="ikona" viewBox="0 0 48 48" aria-hidden="true">' +
+  '<path d="M6 24c6-9 16-12 26-8l10-6-3 14 3 14-10-6C22 32 12 33 6 24z"/>' +
+  '<circle cx="14" cy="22" r="1.6"/></svg>';
+
+function naglowekKarty(polow, nazwaLowiska) {
+  const gora = document.createDocumentFragment(); // "pojemnik" na kilka elementów naraz
+
+  // --- Obraz ---
+  const obraz = document.createElement('div');
+  obraz.className = 'karta-obraz';
+  if (polow.zdjecie instanceof Blob) {
+    // Własne zdjęcie z bazy – tymczasowy adres, zwalniany przy następnym rysowaniu listy.
+    const adres = URL.createObjectURL(polow.zdjecie);
+    adresyMiniatur.push(adres);
+    const img = document.createElement('img');
+    img.src = adres;
+    img.alt = `Zdjęcie: ${polow.gatunek}`;
+    img.className = 'miniatura';
+    obraz.append(img);
+  } else if (OBRAZKI_GATUNKOW[kluczGatunku(polow.gatunek)]) {
+    obraz.style.backgroundImage = `url("${OBRAZKI_GATUNKOW[kluczGatunku(polow.gatunek)]}")`;
+  } else {
+    obraz.classList.add('bez-obrazka'); // inny gatunek: zielone tło z dużą ikoną ryby
+  }
+  const znaczek = document.createElement('span');
+  znaczek.className = 'znaczek-metody';
+  znaczek.textContent = KROTKIE_NAZWY_METOD[polow.metoda] || '';
+  obraz.append(znaczek);
+  obraz.insertAdjacentHTML('beforeend', IKONA_RYBY);
+
+  // --- Tekst pod obrazem: "Karp 8,4 kg" i "Buków 007 · 14 gru, 5:40" ---
+  const tekst = document.createElement('div');
+  tekst.className = 'karta-tekst';
+  const tytul = document.createElement('div');
+  tytul.className = 'karta-tytul';
+  tytul.textContent = polow.gatunek + ' ';
+  // Na karcie jedna miara: waga, a gdy jej brak – długość. Obie są w szczegółach.
+  let miara = '';
+  if (polow.wagaKg != null) miara = `${poPolsku(polow.wagaKg)} kg`;
+  else if (polow.dlugoscCm != null) miara = `${poPolsku(polow.dlugoscCm)} cm`;
+  const elMiara = document.createElement('span');
+  elMiara.className = 'karta-miara';
+  elMiara.textContent = miara;
+  tytul.append(elMiara);
+
+  const data = new Date(polow.dataGodzina);
+  const krotkaData = data.toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' }) +
+    ', ' + data.toLocaleTimeString('pl-PL', { hour: 'numeric', minute: '2-digit' });
+  const podpis = document.createElement('div');
+  podpis.className = 'karta-podpis';
+  podpis.textContent = [nazwaLowiska, krotkaData].filter(Boolean).join(' · ');
+  tekst.append(tytul, podpis);
+
+  gora.append(obraz, tekst);
+  return gora;
+}
+
+// Filtr gatunków: '' = wszystkie, albo klucz gatunku, np. 'karp'.
+let filtrGatunku = '';
+const kontenerFiltra = document.getElementById('filtr-gatunkow');
+
+// Rysuje przyciski: "Wszystkie" + gatunki od najczęściej łowionego.
+function narysujFiltrGatunkow(polowy) {
+  const liczby = new Map(); // klucz -> { nazwa, ile }
+  for (const p of polowy) {
+    const klucz = kluczGatunku(p.gatunek);
+    const wpis = liczby.get(klucz) || { nazwa: p.gatunek.trim(), ile: 0 };
+    wpis.ile++;
+    liczby.set(klucz, wpis);
+  }
+  // Jeśli wybrany gatunek zniknął (np. po usunięciu połowu) – wracamy do "Wszystkie".
+  if (!liczby.has(filtrGatunku)) filtrGatunku = '';
+
+  const posortowane = [...liczby.entries()].sort((a, b) => b[1].ile - a[1].ile);
+  kontenerFiltra.innerHTML = '';
+  kontenerFiltra.hidden = posortowane.length < 2; // przy jednym gatunku filtr jest zbędny
+  for (const [klucz, nazwa] of [['', 'Wszystkie'], ...posortowane.map(([k, w]) => [k, w.nazwa])]) {
+    const przycisk = document.createElement('button');
+    przycisk.type = 'button';
+    przycisk.textContent = nazwa;
+    przycisk.classList.toggle('aktywny', klucz === filtrGatunku);
+    przycisk.addEventListener('click', () => {
+      filtrGatunku = klucz;
+      kontenerFiltra.querySelectorAll('button').forEach((b) => b.classList.toggle('aktywny', b === przycisk));
+      zastosujFiltrGatunku();
+    });
+    kontenerFiltra.append(przycisk);
+  }
+}
+
+// Ukrywa karty innych gatunków (atrybut hidden), niczego nie usuwa z bazy.
+function zastosujFiltrGatunku() {
+  listaPolowow.querySelectorAll('.karta-polowu').forEach((li) => {
+    li.hidden = filtrGatunku !== '' && li.dataset.gatunek !== filtrGatunku;
+  });
+}
+
+// ---------------------------------------------------------------------
+// Formularz połowu otwierany przyciskiem "+" (wersja 14)
+// ---------------------------------------------------------------------
+const sekcjaFormularzaPolowu = document.getElementById('sekcja-formularza-polowu');
+const przyciskPlus = document.getElementById('przycisk-plus');
+
+function otworzFormularzPolowu() {
+  sekcjaFormularzaPolowu.hidden = false;
+  przyciskPlus.classList.add('otwarty'); // "+" obraca się w "×"
+  przyciskPlus.setAttribute('aria-label', 'Zamknij formularz');
+  sekcjaFormularzaPolowu.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function zamknijFormularzPolowu() {
+  sekcjaFormularzaPolowu.hidden = true;
+  przyciskPlus.classList.remove('otwarty');
+  przyciskPlus.setAttribute('aria-label', 'Dodaj połów');
+}
+
+przyciskPlus.addEventListener('click', () => {
+  if (sekcjaFormularzaPolowu.hidden) otworzFormularzPolowu();
+  else zamknijFormularzPolowu();
+});
+
 
 // Jedna linijka opisu pogody, np. "2°C · 1015 hPa, stabilne (+0,3 w 3 h) · wiatr ...".
 // Wydzielona z opisWarunkow (krok 4b), bo tego samego opisu używają wyprawy.
@@ -552,7 +721,7 @@ function rozpocznijEdycjePolowu(polow) {
   pokazKomunikat('', true);
 
   pokazZakladke('polowy');
-  formularz.scrollIntoView({ behavior: 'smooth' });
+  otworzFormularzPolowu(); // wersja 14: formularz jest domyślnie zwinięty
 }
 
 function zakonczEdycjePolowu() {
@@ -569,6 +738,7 @@ function zakonczEdycjePolowu() {
 
 document.getElementById('przycisk-anuluj-polow').addEventListener('click', async () => {
   zakonczEdycjePolowu();
+  zamknijFormularzPolowu(); // wersja 14: po anulowaniu wracamy do samych kart
   pokazKomunikat('', true);
   await ustawFormularzPolowuDlaWyprawy(); // gdy trwa wyprawa – jej łowisko i metoda
 });
@@ -599,6 +769,10 @@ function pokazZakladke(nazwa) {
   // Statystyki liczymy przy każdym wejściu w zakładkę, więc zawsze są aktualne.
   if (nazwa === 'statystyki') {
     odswiezStatystyki().catch((blad) => console.error('Błąd statystyk:', blad));
+  }
+  // Ekran Start (wersja 13) przelicza podsumowanie przy każdym wejściu (start.js).
+  if (nazwa === 'start') {
+    odswiezStart().catch((blad) => console.error('Błąd ekranu Start:', blad));
   }
   // Mapa łowisk powstaje przy pierwszym wejściu w zakładkę (mapa.js).
   if (nazwa === 'lowiska') {
@@ -643,6 +817,7 @@ async function start() {
   await pokazZajeteMiejsce();
   await sprawdzPrzypomnienieKopii(); // pasek „zrób kopię zapasową” (kopia.js)
   uzupelnijBrakujacaPogode(); // przy otwarciu dopisz pogodę, której brakuje
+  await odswiezStart(); // kafelki ekranu Start (start.js, wersja 13)
 
   // Prośba o trwałe przechowywanie danych (krok 5). Bez niej przeglądarka przy braku
   // miejsca w telefonie mogłaby sama usunąć dane strony – razem ze zdjęciami.

@@ -1,3 +1,52 @@
+/* =====================================================================
+   style.css – wygląd aplikacji (wersja 14: „wśród natury”, wg obrazka Przemka)
+   =====================================================================
+   Kolory są zebrane w "zmiennych CSS" (custom properties) na samej górze.
+   Zmienna to nazwa zaczynająca się od dwóch kresek, np. --akcent.
+   Używa się jej tak: color: var(--akcent);
+   Zmiana koloru w jednym miejscu zmienia go w całej aplikacji.
+
+   Obrazki (jezioro, trawa, las, tła kafelków, ryby) są w folderze grafika/.
+   Wycięte z obrazka-projektu, który przysłał Przemek.
+   ===================================================================== */
+
+/* ===== Paleta ===== */
+:root {
+  --tlo: #f5f1e8;            /* kremowe tło ekranu */
+  --karta: #ffffff;          /* tło sekcji i kart */
+  --tekst: #1e2a26;
+  --tekst-slaby: #6e6a5e;    /* opisy, daty */
+  --ramka: #e3dccd;          /* cienkie linie i ramki pól */
+  --pole: #ffffff;           /* tło pól formularza */
+  --glowny: #1c5a4c;         /* zieleń: przyciski, nagłówki */
+  --glowny-wcisniety: #154538;
+  --na-glownym: #ffffff;     /* tekst na zielonym przycisku */
+  --akcent: #e8833a;         /* pomarańcz: „Dodaj połów”, rekordy */
+  --na-akcencie: #ffffff;
+  --cien: 0 2px 8px rgba(60, 50, 30, 0.08);
+  --sukces: #1f7a3a;
+  --blad: #c0392b;
+  --ostrzezenie-tlo: #fff4d6;
+  --ostrzezenie-ramka: #e6c766;
+  --ostrzezenie-tekst: #8a5a00;
+  --info-tlo: #e4eef6;
+  --info-ramka: #9cc0e6;
+  --tor-paska: #ebe5d8;      /* tło pasków w statystykach */
+  --gora-start: linear-gradient(160deg, #1c5a4c 0%, #2e7a6a 55%, #4f9a86 100%);
+  /* Pastelowe kafelki ekranu Start: tło i kolor ikony/tekstu */
+  --k1-tlo: #dcebe3; --k1-tekst: #1c5a4c;
+  --k2-tlo: #d7e6ef; --k2-tekst: #1f4f6b;
+  --k3-tlo: #efe4cf; --k3-tekst: #6b4e1f;
+  --k4-tlo: #e6e0ef; --k4-tekst: #4b3b6b;
+  /* Kolory metod – pasek z lewej strony karty połowu */
+  --m-karpiowanie: #2e7a6a;
+  --m-feeder: #3f6b88;
+  --m-spinning: #6d8a3e;
+  --m-splawik: #a07a3e;
+  /* Mówi przeglądarce, że strona jest jasna (kalendarz, listy wyboru) */
+  color-scheme: light;
+}
+
 /* ===== Ustawienia ogólne ===== */
 
 /* box-sizing: szerokość elementu obejmuje też ramkę i odstęp wewnętrzny,
@@ -16,33 +65,35 @@ body {
   margin: 0;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 17px;
-  background: #eef3f1;
-  color: #1d2b27;
-}
-
-header {
-  background: #1f5f4f;
-  color: #fff;
-  padding: 14px 16px;
-}
-
-header h1 {
-  margin: 0;
-  font-size: 1.3rem;
+  background-color: var(--tlo);
+  /* Delikatne faliste linie w tle (jak warstwice na mapie) – mały rysunek SVG
+     wpisany wprost w CSS i powtarzany na całym ekranie */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='180'%3E%3Cg fill='none' stroke='%23e6dfcf' stroke-width='1.2'%3E%3Cpath d='M0 40c60-30 120 30 180 0s120-30 180 0'/%3E%3Cpath d='M0 100c60-30 120 30 180 0s120-30 180 0'/%3E%3Cpath d='M0 160c60-30 120 30 180 0s120-30 180 0'/%3E%3C/g%3E%3C/svg%3E");
+  color: var(--tekst);
 }
 
 main {
-  max-width: 560px;   /* na komputerze formularz nie rozciąga się na cały ekran */
+  max-width: 560px;   /* na komputerze ekran nie rozciąga się na całą szerokość */
   margin: 0 auto;
-  padding: 12px;
+  padding: 12px 14px;
+  /* Miejsce na dolny pasek nawigacji, żeby nie zasłaniał ostatniej sekcji.
+     env(safe-area-inset-bottom) to dodatkowy margines na iPhone'ach z „kreską” na dole. */
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+
+/* Tytuł ekranu (Połowy, Wyprawy, Łowiska, Statystyki) */
+.tytul-widoku {
+  margin: 22px 4px 14px;
+  font: 700 1.75rem Georgia, "Times New Roman", serif;
+  color: var(--glowny);
 }
 
 section {
-  background: #fff;
-  border-radius: 12px;
-  padding: 16px;
-  margin-bottom: 16px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  background: var(--karta);
+  border-radius: 20px;
+  padding: 18px;
+  margin-bottom: 14px;
+  box-shadow: var(--cien);
 }
 
 h2 {
@@ -63,22 +114,24 @@ select,
 textarea {
   width: 100%;
   padding: 12px;          /* duże pola, łatwe do trafienia palcem */
+  font-family: inherit;   /* bez tego pole notatki ma czcionkę „maszynową” */
   font-size: 1rem;        /* 16px+ zapobiega automatycznemu powiększaniu na iPhonie */
-  border: 1px solid #b9c7c2;
-  border-radius: 8px;
-  background: #fff;
+  border: 1px solid var(--ramka);
+  border-radius: 12px;
+  background: var(--pole);
+  color: var(--tekst);
 }
 
 input:focus,
 select:focus,
 textarea:focus {
-  outline: 2px solid #1f5f4f;
-  border-color: #1f5f4f;
+  outline: 2px solid var(--glowny);
+  border-color: var(--glowny);
 }
 
 /* Pole z błędem dostaje czerwoną ramkę (klasę dodaje app.js) */
 .blad {
-  border-color: #c0392b;
+  border-color: var(--blad);
 }
 
 /* Dwa pola obok siebie: waga i długość */
@@ -102,22 +155,31 @@ textarea:focus {
 .pole-wyboru input {
   width: 22px;
   height: 22px;
+  accent-color: var(--glowny);
 }
 
 button {
   width: 100%;
   padding: 14px;
   margin-top: 8px;
+  font: inherit;
   font-size: 1.05rem;
   font-weight: 600;
-  color: #fff;
-  background: #1f5f4f;
+  color: var(--na-glownym);
+  background: var(--glowny);
   border: none;
-  border-radius: 8px;
+  border-radius: 14px;
+  cursor: pointer;
 }
 
 button:active {
-  background: #174739;
+  background: var(--glowny-wcisniety);
+}
+
+/* Główny przycisk formularza połowu w kolorze akcentu (jak kafelek „Dodaj połów”) */
+#przycisk-zapisz-polow {
+  background: var(--akcent);
+  color: var(--na-akcencie);
 }
 
 #komunikat {
@@ -126,37 +188,136 @@ button:active {
 }
 
 #komunikat.sukces {
-  color: #1f7a3a;
+  color: var(--sukces);
 }
 
 #komunikat.blad-tekst {
-  color: #c0392b;
+  color: var(--blad);
 }
 
-/* ===== Lista połowów ===== */
+/* ===== Lista połowów – kafelki po 2 w rzędzie (wersja 14) ===== */
 
 #lista-polowow {
   list-style: none;
-  margin: 0;
+  margin: 0 0 16px;
   padding: 0;
+  /* grid = siatka: dwie równe kolumny (1fr 1fr), odstęp 12 px */
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
 }
 
-#lista-polowow li {
-  padding: 10px 0;
-  border-bottom: 1px solid #e3e9e7;
+.lista-pusta {
+  grid-column: 1 / -1;   /* od pierwszej do ostatniej kolumny = cała szerokość */
+  color: var(--tekst-slaby);
 }
 
-#lista-polowow li:last-child {
-  border-bottom: none;
+.karta-polowu {
+  background: var(--karta);
+  border-radius: 18px;
+  overflow: hidden;      /* obrazek nie wystaje poza zaokrąglone rogi */
+  box-shadow: 0 3px 10px rgba(60, 50, 30, 0.12);
+  cursor: pointer;
+}
+
+/* Stuknięta karta zajmuje cały wiersz i pokazuje szczegóły */
+.karta-polowu.rozwiniete {
+  grid-column: 1 / -1;
+  cursor: default;
+}
+
+.karta-obraz {
+  position: relative;    /* plakietka i ikona są ustawiane względem obrazka */
+  height: 112px;
+  background-color: #2e6a58;
+  background-size: cover;      /* obrazek wypełnia całe pole, nadmiar jest przycięty */
+  background-position: center;
+}
+
+.rozwiniete .karta-obraz {
+  height: 210px;
+}
+
+/* Gatunek bez własnego obrazka: zielony „podwodny” gradient */
+.karta-obraz.bez-obrazka {
+  background-image: linear-gradient(160deg, #6fa58c 0%, #2e6a58 60%, #1c4a3c 100%);
+}
+
+/* Własne zdjęcie połowu wypełnia pole obrazka */
+.miniatura {
+  position: absolute;
+  inset: 0;              /* top, right, bottom, left = 0 */
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.znaczek-metody {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 3px 9px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--glowny);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.karta-obraz .ikona {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  width: 32px;
+  height: 32px;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.karta-tekst {
+  padding: 9px 12px 11px;
+}
+
+.karta-tytul {
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.karta-miara {
+  font: 700 1.1rem Georgia, "Times New Roman", serif;
+  color: var(--akcent);
+  white-space: nowrap;
+}
+
+.karta-podpis {
+  font-size: 0.8rem;
+  color: var(--tekst-slaby);
+}
+
+/* Szczegóły (pogoda, pola metody, Edytuj/Usuń) – tylko w rozwiniętej karcie */
+.polow-wiecej {
+  display: none;
+  padding: 0 12px 12px;
+  border-top: 1px solid var(--ramka);
+}
+
+.rozwiniete .polow-wiecej {
+  display: block;
+}
+
+/* Pełny opis w szczegółach („Karp – 8,4 kg, 71 cm”) mniejszy niż nazwa na karcie */
+.polow-wiecej .polow-tytul {
+  margin-top: 8px;
+  font-size: 0.95rem;
 }
 
 .polow-tytul {
-  font-weight: 600;
+  font-weight: 700;
+  font-size: 1.1rem;
 }
 
 .polow-szczegoly {
   font-size: 0.9rem;
-  color: #5a6b66;
+  color: var(--tekst-slaby);
 }
 
 /* ===== Pola zależne od metody ===== */
@@ -166,7 +327,7 @@ button:active {
 #pola-metody:not(:empty) {
   margin-top: 8px;
   padding-left: 12px;
-  border-left: 3px solid #1f5f4f;
+  border-left: 3px solid var(--glowny);
 }
 
 /* ===== Kopia zapasowa ===== */
@@ -174,51 +335,404 @@ button:active {
 .opis {
   margin: 0 0 8px;
   font-size: 0.9rem;
-  color: #5a6b66;
+  color: var(--tekst-slaby);
 }
 
-/* Drugi przycisk: biały z zieloną ramką, żeby różnił się od głównego */
+/* Drugi przycisk: przezroczysty z ramką, żeby różnił się od głównego */
 .przycisk-drugorzedny {
-  color: #1f5f4f;
-  background: #fff;
-  border: 2px solid #1f5f4f;
+  color: var(--glowny);
+  background: transparent;
+  border: 2px solid var(--glowny);
 }
 
 .przycisk-drugorzedny:active {
-  background: #e3eeea;
+  background: var(--tor-paska);
 }
 
 #komunikat-kopii {
   margin: 12px 0 0;
 }
 
-/* ===== Zakładki (krok 4a) ===== */
-
+/* ===== Dolny pasek nawigacji (wersja 13) ===== */
+/* position: fixed przykleja pasek do dołu ekranu – zostaje przy przewijaniu */
 .zakladki {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1000;   /* nad mapą (jej przyciski mają z-index do 1000 wewnątrz mapy) */
   display: flex;
-  background: #1f5f4f;
-  position: sticky;   /* zakładki zostają u góry przy przewijaniu */
-  top: 0;
-  z-index: 10;
+  justify-content: space-around;
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+  background: var(--karta);
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -4px 16px rgba(60, 50, 30, 0.1);
 }
 
 .zakladki button {
   flex: 1;
+  max-width: 110px;
   margin: 0;
-  padding: 12px 8px;
-  border-radius: 0;
+  padding: 6px 2px;
+  border-radius: 14px;
   background: transparent;
-  color: #cfe3dc;
+  color: var(--tekst-slaby);
+  font-size: 0.72rem;
   font-weight: 600;
-  border-bottom: 3px solid transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
 }
 
 .zakladki button.aktywna {
-  color: #fff;
-  border-bottom-color: #fff;
+  color: var(--glowny);
+  font-weight: 700;
 }
 
-/* ===== Lista łowisk ===== */
+/* Kreska pod napisem aktywnego przycisku */
+.zakladki button.aktywna span {
+  border-bottom: 2px solid var(--glowny);
+  padding-bottom: 1px;
+}
+
+/* Ikony to rysunki SVG z liniami – kolor linii bierze się z koloru tekstu (currentColor) */
+.ikona {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ===== Ekran Start ===== */
+
+/* Nagłówek ze zdjęciem jeziora o świcie. Dwa tła naraz (oddzielone przecinkiem):
+   na wierzchu ciemniejszy gradient z lewej, żeby biały tekst był czytelny,
+   pod spodem zdjęcie. Ujemne marginesy rozciągają nagłówek do krawędzi ekranu. */
+.start-gora {
+  position: relative;
+  margin: -12px -14px 0;
+  padding: 44px 22px 70px;
+  background:
+    linear-gradient(90deg, rgba(10, 45, 38, 0.55) 0%, rgba(10, 45, 38, 0.15) 70%, rgba(10, 45, 38, 0) 100%),
+    url("grafika/jezioro.jpg") center / cover;
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+.start-data {
+  margin: 0;
+  font-size: 0.95rem;
+  opacity: 0.95;
+}
+
+.start-gora h1 {
+  margin: 4px 0 0;
+  font: 700 1.85rem Georgia, "Times New Roman", serif;
+}
+
+.start-pogoda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 0;
+  margin-top: 14px;
+  font-size: 0.9rem;
+}
+
+/* Pionowa kreska między informacjami o pogodzie */
+.start-pogoda > span + span {
+  margin-left: 9px;
+  padding-left: 9px;
+  border-left: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+.start-pogoda b {
+  font-size: 1.1rem;
+}
+
+.start-pogoda small {
+  flex-basis: 100%;
+  margin-top: 2px;
+  opacity: 0.8;
+}
+
+.fala {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  width: 100%;
+  height: 40px;
+  fill: var(--tlo);   /* fala ma kolor tła, więc „wcina się” w zdjęcie */
+}
+
+/* Siatka kafelków: 2 kolumny; kafel-szeroki zajmuje obie */
+.kafle-start {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-top: -22px;   /* kafelki lekko nachodzą na falę */
+}
+
+.kafel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 128px;
+  margin: 0;
+  padding: 16px;
+  border-radius: 22px;
+  text-align: left;
+  font-weight: 400;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 4px 12px rgba(60, 50, 30, 0.14);
+  /* Tło kafelka: kolor na wypadek, gdyby obrazek się nie wczytał, i obrazek */
+  background-color: var(--karta);
+  background-size: cover;
+  background-position: center;
+  color: var(--tekst);
+}
+
+/* Przycisk-kafelek lekko „wciska się” po dotknięciu */
+button.kafel:active {
+  transform: scale(0.97);
+  filter: brightness(0.97);
+}
+
+.kafel .ikona {
+  width: 38px;
+  height: 38px;
+}
+
+.kafel-tekst b {
+  display: block;
+  font-size: 1.15rem;
+}
+
+.kafel-tekst span {
+  display: block;
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+
+.kafel-szeroki {
+  grid-column: span 2;
+  flex-direction: row;
+  align-items: center;
+  min-height: 0;
+}
+
+.kafel-glowny {
+  min-height: 100px;
+  background-color: var(--akcent);
+  background-image: url("grafika/kafel-dodaj.jpg");
+  color: #fff;
+  border: none;
+  box-shadow: 0 6px 16px rgba(232, 131, 58, 0.35);
+}
+
+.kafel-glowny .kafel-tekst {
+  flex: 1;
+}
+
+.kafel-glowny b {
+  font-size: 1.35rem;
+}
+
+.kafel-ikona-ramka {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.25);
+}
+
+/* :active i zwykły stan mają to samo tło – inaczej po dotknięciu
+   wróciłby zielony kolor zwykłych przycisków */
+.kafel-wyprawy, .kafel-wyprawy:active {
+  background-color: var(--k1-tlo);
+  background-image: url("grafika/kafel-wyprawy.jpg");
+  color: var(--k1-tekst);
+}
+.kafel-lowiska, .kafel-lowiska:active {
+  background-color: var(--k2-tlo);
+  background-image: url("grafika/kafel-lowiska.jpg");
+  color: var(--k2-tekst);
+}
+.kafel-statystyki, .kafel-statystyki:active {
+  background-color: var(--k3-tlo);
+  background-image: url("grafika/kafel-statystyki.jpg");
+  color: var(--k3-tekst);
+}
+.kafel-ksiezyc {
+  background-color: var(--k4-tlo);
+  background-image: url("grafika/kafel-ksiezyc.jpg");
+  color: var(--k4-tekst);
+}
+.kafel-glowny:active {
+  background-color: var(--akcent);
+}
+
+/* Kafelek trwającej wyprawy: pulsująca czerwona kropka */
+.kafel-trwa,
+.kafel-trwa:active {
+  background: var(--ostrzezenie-tlo);
+  border: 2px solid var(--ostrzezenie-ramka);
+  color: var(--tekst);
+}
+
+.kafel-trwa .kafel-tekst {
+  flex: 1;
+}
+
+.kropka-trwa {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #e5533f;
+  animation: puls 1.6s ease-in-out infinite;
+}
+
+/* @keyframes opisuje animację: kropka co chwilę „promieniuje” obwódką */
+@keyframes puls {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(229, 83, 63, 0.5); }
+  50%      { box-shadow: 0 0 0 7px rgba(229, 83, 63, 0); }
+}
+
+.kafel-akcja {
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: #e5533f;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.kafel-podsumowanie {
+  justify-content: space-between;
+  align-items: flex-end;
+  min-height: 0;
+  background: var(--karta);
+}
+
+.kafel-podsumowanie span {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--tekst-slaby);
+}
+
+.liczba-duza {
+  display: block;
+  font: 700 2.1rem Georgia, "Times New Roman", serif;
+  line-height: 1.1;
+  color: var(--glowny);
+}
+
+.liczba-duza.akcent {
+  color: var(--akcent);
+}
+
+.do-prawej {
+  text-align: right;
+}
+
+/* Krajobraz na dole ekranu (trawa na Starcie, las nad wodą na Połowach).
+   mask-image: górna krawędź obrazka płynnie przechodzi w tło, bez ostrej linii. */
+.krajobraz {
+  height: 230px;
+  margin: 8px -14px -96px;   /* do krawędzi ekranu i pod dolny pasek */
+  background-size: cover;
+  background-position: center bottom;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 30%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 30%);
+}
+
+.krajobraz-trawa { background-image: url("grafika/trawa.jpg"); }
+.krajobraz-las   { background-image: url("grafika/las.jpg"); }
+
+/* ===== Ekran Połowy: nagłówek z przyciskiem "+" i filtr gatunków ===== */
+
+.naglowek-polowy {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin: 22px 4px 14px;
+}
+
+.naglowek-polowy small {
+  color: var(--tekst-slaby);
+  font-size: 0.9rem;
+}
+
+.naglowek-polowy .tytul-widoku {
+  margin: 0;
+}
+
+.przycisk-plus {
+  width: 58px;
+  height: 58px;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+  background: linear-gradient(160deg, #f59a4a, #e2741f);
+  color: #fff;
+  box-shadow: 0 6px 14px rgba(232, 131, 58, 0.45);
+}
+
+.przycisk-plus .ikona {
+  width: 32px;
+  height: 32px;
+  stroke-width: 3.4;
+  transition: transform 0.2s;   /* płynny obrót */
+}
+
+/* Otwarty formularz: "+" obrócony o 45° wygląda jak "×" (zamknij) */
+.przycisk-plus.otwarty .ikona {
+  transform: rotate(45deg);
+}
+
+.przycisk-plus:active {
+  background: #d9691a;
+}
+
+/* Przyciski gatunków w jednym rzędzie; gdy się nie mieszczą – przewijanie w bok */
+.filtr-gatunkow {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 0 -14px 14px;
+  padding: 2px 14px;
+}
+
+.filtr-gatunkow button {
+  flex: none;            /* przycisk nie ściska się, tylko pasek się przewija */
+  width: auto;
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: 20px;
+  background: #ebe5d6;
+  color: var(--tekst);
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.filtr-gatunkow button.aktywny {
+  background: var(--glowny);
+  color: #fff;
+}
+
+/* ===== Lista łowisk i wypraw ===== */
 
 .lista {
   list-style: none;
@@ -227,19 +741,19 @@ button:active {
 }
 
 .lista > li {
-  padding: 10px 0;
-  border-bottom: 1px solid #e3e9e7;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--ramka);
 }
 
 .lista > li:last-child {
   border-bottom: none;
 }
 
-/* Małe przyciski "Edytuj" / "Usuń" przy łowisku */
+/* Małe przyciski "Edytuj" / "Usuń" */
 .male-przyciski {
   display: flex;
   gap: 8px;
-  margin-top: 6px;
+  margin-top: 8px;
 }
 
 .male-przyciski button {
@@ -247,16 +761,17 @@ button:active {
   margin: 0;
   padding: 6px 14px;
   font-size: 0.9rem;
+  border-radius: 10px;
 }
 
 .przycisk-usun {
-  color: #c0392b;
-  background: #fff;
-  border: 2px solid #c0392b;
+  color: var(--blad);
+  background: transparent;
+  border: 2px solid var(--blad);
 }
 
 .polow-szczegoly a {
-  color: #1f5f4f;
+  color: var(--glowny);
 }
 
 /* ===== Wyprawy (krok 4b) ===== */
@@ -264,17 +779,17 @@ button:active {
 /* Pasek "Trwa wyprawa" na zakładce Połowy */
 .pasek-wyprawy {
   margin: 0 0 12px;
-  padding: 10px 14px;
-  border-radius: 10px;
-  background: #fff4d6;
-  border: 1px solid #e6c766;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--ostrzezenie-tlo);
+  border: 1px solid var(--ostrzezenie-ramka);
   font-size: 0.95rem;
 }
 
-/* Karta trwającej wyprawy – żółte tło, żeby było ją widać od razu */
+/* Karta trwającej wyprawy – wyróżniona, żeby było ją widać od razu */
 section.trwajaca {
-  background: #fffaf0;
-  border: 2px solid #e6c766;
+  background: var(--ostrzezenie-tlo);
+  border: 2px solid var(--ostrzezenie-ramka);
 }
 
 .wynik-wyprawy {
@@ -283,14 +798,13 @@ section.trwajaca {
   margin: 2px 0;
 }
 
-/* Kolory komunikatów dla wszystkich formularzy (wcześniej działały tylko
-   dla formularza połowu, bo reguły wyżej dotyczą tylko #komunikat) */
+/* Kolory komunikatów dla wszystkich formularzy */
 p.sukces {
-  color: #1f7a3a;
+  color: var(--sukces);
 }
 
 p.blad-tekst {
-  color: #c0392b;
+  color: var(--blad);
 }
 
 /* ===== Zdjęcia (krok 5) ===== */
@@ -301,10 +815,10 @@ p.blad-tekst {
   margin: 16px 0 4px;
   padding: 12px;
   text-align: center;
-  color: #1f5f4f;
-  background: #fff;
-  border: 2px solid #1f5f4f;
-  border-radius: 8px;
+  color: var(--glowny);
+  background: transparent;
+  border: 2px dashed var(--glowny);
+  border-radius: 14px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -314,7 +828,7 @@ p.blad-tekst {
   max-width: 100%;
   max-height: 260px;
   margin: 8px auto 0;
-  border-radius: 8px;
+  border-radius: 12px;
 }
 
 .przycisk-maly {
@@ -323,30 +837,14 @@ p.blad-tekst {
   font-size: 0.9rem;
 }
 
-/* Miniatura na liście połowów; po kliknięciu klasa "powiekszona" */
-.miniatura {
-  display: block;
-  width: 96px;
-  height: 96px;
-  object-fit: cover;   /* przycina do kwadratu zamiast spłaszczać */
-  margin: 6px 0;
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-.miniatura.powiekszona {
-  width: 100%;
-  height: auto;
-  object-fit: contain;
-}
 
 /* ===== Przypomnienie o kopii ===== */
 .przypomnienie {
   margin: 0 0 12px;
-  padding: 10px 14px;
-  border-radius: 10px;
-  background: #e8f1fb;
-  border: 1px solid #9cc0e6;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--info-tlo);
+  border: 1px solid var(--info-ramka);
   font-size: 0.95rem;
 }
 
@@ -356,32 +854,26 @@ p.blad-tekst {
 
 /* ===== Statystyki (etap 2) ===== */
 
-/* Cztery zakładki muszą zmieścić się na wąskim ekranie */
-.zakladki button {
-  font-size: 0.9rem;
-  padding: 12px 4px;
-}
-
 .kafelki {
   display: grid;
   grid-template-columns: 1fr 1fr;  /* dwa kafelki w rzędzie */
-  gap: 8px;
+  gap: 10px;
 }
 
 .kafelek {
-  background: #eef3f1;
-  border-radius: 10px;
-  padding: 10px 12px;
+  background: var(--tlo);
+  border-radius: 16px;
+  padding: 12px 14px;
 }
 
 .kafelek-liczba {
-  font-size: 1.5rem;
-  font-weight: 700;
+  font: 700 1.6rem Georgia, "Times New Roman", serif;
+  color: var(--glowny);
 }
 
 .kafelek-opis {
   font-size: 0.85rem;
-  color: #5a6b66;
+  color: var(--tekst-slaby);
 }
 
 .rekord {
@@ -410,20 +902,20 @@ p.blad-tekst {
 .pasek-tor {
   height: 12px;
   margin: 4px 0 2px;
-  background: #e3e9e7;
+  background: var(--tor-paska);
   border-radius: 0 4px 4px 0;
 }
 
 .pasek {
   height: 100%;
-  background: #1f5f4f;
+  background: var(--glowny);
   border-radius: 0 4px 4px 0;
 }
 
 .malo-danych {
   font-size: 0.75rem;
-  color: #8a5a00;
-  background: #fff4d6;
+  color: var(--ostrzezenie-tekst);
+  background: var(--ostrzezenie-tlo);
   border-radius: 4px;
   padding: 1px 6px;
   white-space: nowrap;
@@ -432,16 +924,17 @@ p.blad-tekst {
 /* ===== Mapa łowisk ===== */
 .mapa {
   height: 320px;
-  border-radius: 10px;
-  z-index: 0;  /* mapa nie może zasłaniać przyklejonych zakładek u góry */
+  border-radius: 14px;
+  z-index: 0;  /* mapa nie może zasłaniać dolnego paska nawigacji */
 }
 
 /* Tryb wyboru punktu: celownik zamiast rączki i wyraźna ramka */
 .mapa.wybor {
   cursor: crosshair;
-  outline: 3px solid #c0392b;
+  outline: 3px solid var(--blad);
 }
 
 .leaflet-popup-content button {
   margin-top: 6px;
 }
+

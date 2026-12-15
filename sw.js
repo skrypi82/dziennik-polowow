@@ -14,7 +14,7 @@
 // Przeglądarka zauważy zmianę w sw.js, pobierze nowe pliki i usunie stare.
 // =====================================================================
 
-const WERSJA = 'v9'; // v9: mapa łowisk (mapa.js, Leaflet)
+const WERSJA = 'v11'; // v11: wygląd „wśród natury” – ekran Start, kafelki, grafika/
 const NAZWA_CACHE = `dziennik-polowow-${WERSJA}`;
 
 // Wszystkie pliki potrzebne do działania aplikacji bez internetu.
@@ -30,6 +30,20 @@ const PLIKI_APLIKACJI = [
   './lowiska.js',
   './wyprawy.js',
   './statystyki.js',
+  './start.js',
+  './grafika/jezioro.jpg',
+  './grafika/kafel-dodaj.jpg',
+  './grafika/kafel-ksiezyc.jpg',
+  './grafika/kafel-lowiska.jpg',
+  './grafika/kafel-statystyki.jpg',
+  './grafika/kafel-wyprawy.jpg',
+  './grafika/las.jpg',
+  './grafika/ryba-karp.jpg',
+  './grafika/ryba-leszcz.jpg',
+  './grafika/ryba-lin.jpg',
+  './grafika/ryba-okon.jpg',
+  './grafika/ryba-szczupak.jpg',
+  './grafika/trawa.jpg',
   './mapa.js',
   './biblioteki/leaflet/leaflet.js',
   './biblioteki/leaflet/leaflet.css',

@@ -12,7 +12,8 @@
   <!-- PWA: opis aplikacji do instalacji na ekranie telefonu (nazwa, ikony, kolory) -->
   <link rel="manifest" href="manifest.json">
   <!-- Kolor paska stanu telefonu, taki sam jak nagłówek -->
-  <meta name="theme-color" content="#1f5f4f">
+  <!-- Kolor paska stanu telefonu, taki jak zielony nagłówek -->
+  <meta name="theme-color" content="#1c5a4c">
   <!-- iPhone nie czyta ikon z manifest.json, więc dostaje własną ikonę i ustawienia -->
   <link rel="apple-touch-icon" href="ikony/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -20,22 +21,78 @@
   <link rel="icon" href="ikony/ikona-192.png">
 </head>
 <body>
-  <header>
-    <h1>Dziennik połowów</h1>
-  </header>
-
-  <!-- Zakładki. data-zakladka mówi, który widok (div id="widok-...") pokazać.
-       Przełączanie robi funkcja pokazZakladke() w app.js -->
-  <nav class="zakladki">
-    <button type="button" data-zakladka="polowy" class="aktywna">Połowy</button>
-    <button type="button" data-zakladka="wyprawy">Wyprawy</button>
-    <button type="button" data-zakladka="lowiska">Łowiska</button>
-    <button type="button" data-zakladka="statystyki">Statystyki</button>
-  </nav>
-
   <main>
+  <!-- ===================== WIDOK: START (wersja 13, logika w start.js) ===================== -->
+  <!-- Ekran powitalny z kafelkami. Kafelki z atrybutem data-idz-do przełączają ekran. -->
+  <div id="widok-start">
+    <div class="start-gora">
+      <p id="start-data" class="start-data"></p>
+      <h1 id="start-powitanie">Dzień dobry, Przemek</h1>
+      <!-- Pasek pogody – widoczny tylko, gdy jest internet i łowisko z GPS -->
+      <div id="start-pogoda" class="start-pogoda" hidden>
+        <span><b id="start-temp"></b> <span id="start-niebo"></span></span>
+        <span id="start-cisnienie"></span>
+        <span id="start-wiatr"></span>
+        <small id="start-pogoda-miejsce"></small>
+      </div>
+      <!-- Fala na dole zielonego nagłówka (sam rysunek, bez znaczenia dla logiki) -->
+      <svg class="fala" viewBox="0 0 390 40" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 22c50-14 90-14 140 0s95 14 140 0 80-12 110-4v22H0z"/>
+      </svg>
+    </div>
+
+    <div class="kafle-start">
+      <!-- Trwająca wyprawa – widoczna tylko w trakcie wyprawy -->
+      <button type="button" id="start-trwajaca" class="kafel kafel-szeroki kafel-trwa" data-idz-do="wyprawy" hidden>
+        <span class="kropka-trwa"></span>
+        <span class="kafel-tekst"><b>Wyprawa trwa</b><span id="start-trwajaca-opis"></span></span>
+        <span class="kafel-akcja">Otwórz</span>
+      </button>
+
+      <button type="button" id="start-dodaj" class="kafel kafel-szeroki kafel-glowny">
+        <span class="kafel-ikona-ramka"><svg class="ikona" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 12v24M12 24h24"/></svg></span>
+        <span class="kafel-tekst"><b>Dodaj połów</b><span>pogoda i księżyc zapiszą się same</span></span>
+      </button>
+
+      <button type="button" class="kafel kafel-wyprawy" data-idz-do="wyprawy">
+        <svg class="ikona" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 40 34 8M34 8l4 2M12 36c4 2 6 0 6-4"/><path d="M34 8c4 10 6 20 4 30"/><circle cx="38" cy="40" r="3"/></svg>
+        <span class="kafel-tekst"><b>Wyprawy</b><span id="start-wyprawy-opis"></span></span>
+      </button>
+      <button type="button" class="kafel kafel-lowiska" data-idz-do="lowiska">
+        <svg class="ikona" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 43s13-12.6 13-23a13 13 0 0 0-26 0c0 10.4 13 23 13 23z"/><circle cx="24" cy="20" r="5"/></svg>
+        <span class="kafel-tekst"><b>Łowiska</b><span id="start-lowiska-opis"></span></span>
+      </button>
+      <button type="button" class="kafel kafel-statystyki" data-idz-do="statystyki">
+        <svg class="ikona" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 40h32"/><rect x="11" y="24" width="6" height="12" rx="2"/><rect x="21" y="14" width="6" height="22" rx="2"/><rect x="31" y="20" width="6" height="16" rx="2"/></svg>
+        <span class="kafel-tekst"><b>Statystyki</b><span>co działa najlepiej</span></span>
+      </button>
+      <!-- Księżyc to tylko informacja, więc to <div>, a nie przycisk -->
+      <div class="kafel kafel-ksiezyc">
+        <svg class="ikona" viewBox="0 0 48 48" aria-hidden="true"><path d="M34 32A14 14 0 0 1 20 10a14 14 0 1 0 14 22z"/></svg>
+        <span class="kafel-tekst"><b>Księżyc</b><span id="start-ksiezyc-opis"></span></span>
+      </div>
+
+      <div class="kafel kafel-szeroki kafel-podsumowanie">
+        <div><span>W tym miesiącu</span><strong id="start-miesiac" class="liczba-duza"></strong></div>
+        <div class="do-prawej"><span>Największa</span><strong id="start-rekord" class="liczba-duza akcent"></strong></div>
+      </div>
+    </div>
+    <!-- Ozdobny krajobraz na dole ekranu (sam obrazek z grafika/trawa.jpg) -->
+    <div class="krajobraz krajobraz-trawa" aria-hidden="true"></div>
+  </div>
+
   <!-- ===================== WIDOK: POŁOWY ===================== -->
-  <div id="widok-polowy">
+  <div id="widok-polowy" hidden>
+    <!-- Nagłówek z przyciskiem "+", który otwiera formularz (wersja 14, app.js) -->
+    <div class="naglowek-polowy">
+      <div>
+        <small>Twój dziennik</small>
+        <h1 class="tytul-widoku">Połowy</h1>
+      </div>
+      <button type="button" id="przycisk-plus" class="przycisk-plus" aria-label="Dodaj połów">
+        <svg class="ikona" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 12v24M12 24h24"/></svg>
+      </button>
+    </div>
     <!-- Pasek widoczny tylko w trakcie wyprawy (wyprawy.js) -->
     <p id="pasek-wyprawy" class="pasek-wyprawy" hidden></p>
 
@@ -48,8 +105,8 @@
       </div>
     </div>
 
-    <!-- ===== Formularz dodawania połowu ===== -->
-    <section>
+    <!-- ===== Formularz dodawania połowu (zwinięty, otwiera go "+") ===== -->
+    <section id="sekcja-formularza-polowu" hidden>
       <h2 id="naglowek-formularza-polowu">Dodaj połów</h2>
 
       <!-- novalidate: sprawdzanie pól robimy sami w app.js, z polskimi komunikatami -->
@@ -147,11 +204,10 @@
       </form>
     </section>
 
-    <!-- ===== Lista zapisanych połowów ===== -->
-    <section>
-      <h2>Zapisane połowy</h2>
-      <ul id="lista-polowow"></ul>
-    </section>
+    <!-- ===== Lista zapisanych połowów: kafelki po 2 w rzędzie ===== -->
+    <!-- Przyciski gatunków rysuje app.js (narysujFiltrGatunkow) -->
+    <div id="filtr-gatunkow" class="filtr-gatunkow"></div>
+    <ul id="lista-polowow"></ul>
 
     <!-- ===== Kopia zapasowa (logika w kopia.js) ===== -->
     <section>
@@ -169,10 +225,13 @@
       <p id="ostatnia-kopia" class="opis"></p>
       <p id="komunikat-kopii" role="status"></p>
     </section>
+    <!-- Ozdobny krajobraz na dole (grafika/las.jpg) -->
+    <div class="krajobraz krajobraz-las" aria-hidden="true"></div>
   </div>
 
   <!-- ===================== WIDOK: WYPRAWY ===================== -->
   <div id="widok-wyprawy" hidden>
+    <h1 class="tytul-widoku">Wyprawy</h1>
     <!-- Karta trwającej wyprawy – widoczna tylko, gdy wyprawa trwa -->
     <section id="sekcja-trwajaca-wyprawa" class="trwajaca" hidden>
       <h2>Trwa wyprawa</h2>
@@ -221,6 +280,7 @@
   <!-- ===================== WIDOK: ŁOWISKA ===================== -->
   <!-- hidden = na starcie ukryty; pokazuje się po kliknięciu zakładki „Łowiska” -->
   <div id="widok-lowiska" hidden>
+    <h1 class="tytul-widoku">Łowiska</h1>
     <section>
       <h2 id="naglowek-formularza-lowiska">Dodaj łowisko</h2>
       <form id="formularz-lowiska" novalidate>
@@ -273,8 +333,9 @@
 
   <!-- ===================== WIDOK: STATYSTYKI ===================== -->
   <div id="widok-statystyki" hidden>
+    <h1 class="tytul-widoku">Statystyki</h1>
     <section>
-      <h2>Statystyki</h2>
+      <h2>Filtry</h2>
       <!-- Filtry w jednym rzędzie nad wynikami (statystyki.js) -->
       <div class="dwie-kolumny">
         <div>
@@ -296,6 +357,16 @@
   </div>
   </main>
 
+  <!-- Dolny pasek nawigacji (wersja 13). data-zakladka mówi, który widok
+       (div id="widok-...") pokazać. Przełączanie robi pokazZakladke() w app.js -->
+  <nav class="zakladki">
+    <button type="button" data-zakladka="start" class="aktywna"><svg class="ikona" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 22 24 9l16 13v17H8z"/><path d="M20 39V28h8v11"/></svg><span>Start</span></button>
+    <button type="button" data-zakladka="polowy"><svg class="ikona" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 24c6-9 16-12 26-8l10-6-3 14 3 14-10-6C22 32 12 33 6 24z"/><circle cx="14" cy="22" r="1.6"/></svg><span>Połowy</span></button>
+    <button type="button" data-zakladka="wyprawy"><svg class="ikona" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 40 34 8M34 8l4 2M12 36c4 2 6 0 6-4"/><path d="M34 8c4 10 6 20 4 30"/><circle cx="38" cy="40" r="3"/></svg><span>Wyprawy</span></button>
+    <button type="button" data-zakladka="lowiska"><svg class="ikona" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 43s13-12.6 13-23a13 13 0 0 0-26 0c0 10.4 13 23 13 23z"/><circle cx="24" cy="20" r="5"/></svg><span>Łowiska</span></button>
+    <button type="button" data-zakladka="statystyki"><svg class="ikona" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 40h32"/><rect x="11" y="24" width="6" height="12" rx="2"/><rect x="21" y="14" width="6" height="22" rx="2"/><rect x="31" y="20" width="6" height="16" rx="2"/></svg><span>Statystyki</span></button>
+  </nav>
+
   <!-- Kolejność ma znaczenie: najpierw db.js (baza), metody.js (lista pól) i pogoda.js,
        potem app.js, który z nich korzysta -->
   <script src="db.js"></script>
@@ -308,6 +379,7 @@
   <script src="mapa.js"></script>
   <script src="wyprawy.js"></script>
   <script src="statystyki.js"></script>
+  <script src="start.js"></script>
   <!-- kopia.js na końcu, bo korzysta z funkcji z pozostałych plików -->
   <script src="kopia.js"></script>
 </body>
