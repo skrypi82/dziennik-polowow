@@ -503,6 +503,7 @@ formularz.addEventListener('submit', async (zdarzenie) => {
     await odswiezListeLowisk(); // zmieniła się liczba połowów na łowisku
     await odswiezWyprawy();     // i liczba połowów wyprawy
     pokazZajeteMiejsce();       // zdjęcie zwiększa zajęte miejsce (kopia.js)
+    sprawdzPrzypomnienieKopii(); // nowy połów może wywołać przypomnienie o kopii
 
     // Pogodę pobieramy PO zapisie i bez "await": połów jest już bezpieczny w bazie,
     // a pogoda dopisze się w tle (albo później, gdy wróci internet).
@@ -630,8 +631,9 @@ async function start() {
   await odswiezListe();
   await odswiezListeLowisk();
   await odswiezWyprawy();
-  await ustawFormularzPolowuDlaWyprawy();
-  await pokazZajeteMiejsce(); // gdy trwa wyprawa: jej łowisko i metoda
+  await ustawFormularzPolowuDlaWyprawy(); // gdy trwa wyprawa: jej łowisko i metoda
+  await pokazZajeteMiejsce();
+  await sprawdzPrzypomnienieKopii(); // pasek „zrób kopię zapasową” (kopia.js)
   uzupelnijBrakujacaPogode(); // przy otwarciu dopisz pogodę, której brakuje
 
   // Prośba o trwałe przechowywanie danych (krok 5). Bez niej przeglądarka przy braku

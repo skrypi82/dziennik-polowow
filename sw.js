@@ -14,7 +14,7 @@
 // Przeglądarka zauważy zmianę w sw.js, pobierze nowe pliki i usunie stare.
 // =====================================================================
 
-const WERSJA = 'v6'; // v6: edycja połowu i wyprawy
+const WERSJA = 'v7'; // v7: przypomnienie o kopii
 const NAZWA_CACHE = `dziennik-polowow-${WERSJA}`;
 
 // Wszystkie pliki potrzebne do działania aplikacji bez internetu.

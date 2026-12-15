@@ -36,6 +36,15 @@
     <!-- Pasek widoczny tylko w trakcie wyprawy (wyprawy.js) -->
     <p id="pasek-wyprawy" class="pasek-wyprawy" hidden></p>
 
+    <!-- Przypomnienie o kopii zapasowej (kopia.js) – widoczne tylko, gdy pora na kopię -->
+    <div id="przypomnienie-kopii" class="przypomnienie" hidden>
+      <p id="tekst-przypomnienia"></p>
+      <div class="male-przyciski">
+        <button type="button" id="przycisk-przypomnienie-eksport">Eksportuj teraz</button>
+        <button type="button" id="przycisk-przypomnienie-pozniej" class="przycisk-drugorzedny">Przypomnij jutro</button>
+      </div>
+    </div>
+
     <!-- ===== Formularz dodawania połowu ===== -->
     <section>
       <h2 id="naglowek-formularza-polowu">Dodaj połów</h2>
@@ -154,6 +163,7 @@
       <input type="file" id="plik-importu" accept=".json,application/json" hidden>
       <button type="button" id="przycisk-import" class="przycisk-drugorzedny">Importuj dane z pliku</button>
       <p id="zajete-miejsce" class="opis"></p>
+      <p id="ostatnia-kopia" class="opis"></p>
       <p id="komunikat-kopii" role="status"></p>
     </section>
   </div>

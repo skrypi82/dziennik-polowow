@@ -81,6 +81,10 @@ async function eksportujDane() {
   pokazKomunikatKopii(`Wyeksportowano ${polowyOdmiana(polowy.length)}, łowiska (${lowiska.length}) ` +
     `i wyprawy (${wyprawy.length}) ` +
     `do pliku ${link.download}.`, true);
+
+  // Zapamiętujemy chwilę eksportu – na tej podstawie działa przypomnienie.
+  localStorage.setItem(KLUCZ_OSTATNI_EKSPORT, new Date().toISOString());
+  await sprawdzPrzypomnienieKopii();
 }
 
 // ---------------------------------------------------------------------
@@ -279,3 +283,68 @@ async function pokazZajeteMiejsce() {
   const mb = (usage / 1024 / 1024).toLocaleString('pl-PL', { maximumFractionDigits: 1 });
   document.getElementById('zajete-miejsce').textContent = `Aplikacja zajmuje w tym urządzeniu ok. ${mb} MB.`;
 }
+
+// ---------------------------------------------------------------------
+// Przypomnienie o kopii zapasowej
+// ---------------------------------------------------------------------
+// localStorage to mała "szuflada" przeglądarki na proste napisy (klucz -> wartość).
+// Trzymamy w niej datę ostatniego eksportu i datę, do której odłożono przypomnienie.
+// To ustawienia aplikacji, a nie dane połowów, więc nie trafiają do bazy ani do kopii.
+const KLUCZ_OSTATNI_EKSPORT = 'ostatniEksport';
+const KLUCZ_ODLOZONE_DO = 'przypomnienieOdlozoneDo';
+
+// Kiedy przypominać: są połowy dodane po ostatnim eksporcie (albo eksportu nie było)
+// i minęło co najmniej DNI_DO_PRZYPOMNIENIA dni albo nowych połowów jest co najmniej
+// NOWYCH_DO_PRZYPOMNIENIA.
+const DNI_DO_PRZYPOMNIENIA = 7;
+const NOWYCH_DO_PRZYPOMNIENIA = 10;
+
+function dniOd(dataIso) {
+  return Math.floor((Date.now() - new Date(dataIso).getTime()) / (24 * 60 * 60 * 1000));
+}
+
+function opisDni(dni) {
+  if (dni === 0) return 'dzisiaj';
+  if (dni === 1) return 'wczoraj';
+  return `${dni} dni temu`;
+}
+
+async function sprawdzPrzypomnienieKopii() {
+  const pasek = document.getElementById('przypomnienie-kopii');
+  const ostatni = localStorage.getItem(KLUCZ_OSTATNI_EKSPORT); // null, gdy eksportu nie było
+  const odlozoneDo = localStorage.getItem(KLUCZ_ODLOZONE_DO);
+
+  // Informacja w sekcji „Kopia zapasowa”.
+  document.getElementById('ostatnia-kopia').textContent = ostatni
+    ? `Ostatni eksport: ${new Date(ostatni).toLocaleDateString('pl-PL', { dateStyle: 'medium' })} (${opisDni(dniOd(ostatni))}).`
+    : 'Nie zrobiono jeszcze żadnego eksportu na tym urządzeniu.';
+
+  // Połowy dodane po ostatnim eksporcie (pole "utworzono" to chwila dodania).
+  const polowy = await pobierzPolowy();
+  const nowe = polowy.filter((p) => !ostatni || (p.utworzono || '') > ostatni).length;
+
+  const czas = !ostatni || dniOd(ostatni) >= DNI_DO_PRZYPOMNIENIA;
+  const ilosc = nowe >= NOWYCH_DO_PRZYPOMNIENIA;
+  const odlozone = odlozoneDo && new Date(odlozoneDo) > new Date();
+
+  pasek.hidden = !(nowe > 0 && (czas || ilosc) && !odlozone);
+  if (pasek.hidden) return;
+
+  const kiedy = ostatni ? `Ostatnia kopia: ${opisDni(dniOd(ostatni))}.` : 'Nie masz jeszcze kopii zapasowej.';
+  document.getElementById('tekst-przypomnienia').textContent =
+    `${kiedy} Połowy bez kopii: ${nowe}. Dane są tylko w tym telefonie – zrób eksport ` +
+    'i zachowaj plik np. na Dysku Google.';
+}
+
+document.getElementById('przycisk-przypomnienie-eksport').addEventListener('click', () => {
+  eksportujDane().catch((blad) => {
+    console.error('Błąd eksportu:', blad);
+    pokazKomunikatKopii('Nie udało się wyeksportować danych.', false);
+  });
+});
+
+document.getElementById('przycisk-przypomnienie-pozniej').addEventListener('click', () => {
+  const jutro = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  localStorage.setItem(KLUCZ_ODLOZONE_DO, jutro.toISOString());
+  sprawdzPrzypomnienieKopii();
+});

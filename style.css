@@ -339,3 +339,17 @@ p.blad-tekst {
   height: auto;
   object-fit: contain;
 }
+
+/* ===== Przypomnienie o kopii ===== */
+.przypomnienie {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #e8f1fb;
+  border: 1px solid #9cc0e6;
+  font-size: 0.95rem;
+}
+
+.przypomnienie p {
+  margin: 0 0 4px;
+}
