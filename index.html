@@ -81,6 +81,10 @@
         <svg class="ikona" viewBox="0 0 48 48" aria-hidden="true"><path d="M34 32A14 14 0 0 1 20 10a14 14 0 1 0 14 22z"/></svg>
         <span class="kafel-tekst"><b>Księżyc</b><span id="start-ksiezyc-opis"></span></span>
       </div>
+      <button type="button" class="kafel kafel-szeroki kafel-atlas" data-idz-do="atlas">
+        <svg class="ikona" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 10h12a4 4 0 0 1 4 4v26a3 3 0 0 0-3-3H8zM40 10H28a4 4 0 0 0-4 4v26a3 3 0 0 1 3-3h13z"/></svg>
+        <span class="kafel-tekst"><b>Atlas ryb</b><span>wymiary, okresy ochronne, jak rozpoznać</span></span>
+      </button>
 
       <div class="kafel kafel-szeroki kafel-podsumowanie">
         <div><span>W tym miesiącu</span><strong id="start-miesiac" class="liczba-duza"></strong></div>
@@ -150,6 +154,10 @@
             <input id="dlugosc" name="dlugosc" type="text" inputmode="decimal" placeholder="np. 54">
           </div>
         </div>
+
+        <!-- Ostrzeżenia o przepisach (wymiar, okres ochronny, limit) – wypełnia atlas.js.
+             Tylko informacja: połów i tak się zapisze. -->
+        <div id="ostrzezenie-przepisow" class="ostrzezenie-przepisow" role="status" hidden></div>
 
         <label for="metoda">Metoda *</label>
         <select id="metoda" name="metoda" required>
@@ -341,6 +349,20 @@
     </section>
   </div>
 
+  <!-- ===================== WIDOK: ATLAS RYB (wersja 16, atlas.js) ===================== -->
+  <div id="widok-atlas" hidden>
+    <h1 class="tytul-widoku">Atlas ryb</h1>
+    <input id="szukaj-atlas" type="search" placeholder="Szukaj gatunku, np. sandacz" autocomplete="off">
+    <div id="filtr-atlasu" class="filtr-gatunkow filtr-atlasu">
+      <button type="button" data-filtr="wszystkie" class="aktywny">Wszystkie</button>
+      <button type="button" data-filtr="okres">Teraz w okresie ochronnym</button>
+      <button type="button" data-filtr="chronione">Chronione</button>
+      <button type="button" data-filtr="obce">Obce</button>
+    </div>
+    <ul id="lista-atlasu" class="lista-atlasu"></ul>
+    <p id="atlas-zrodlo" class="opis atlas-zrodlo"></p>
+  </div>
+
   <!-- ===================== WIDOK: STATYSTYKI ===================== -->
   <div id="widok-statystyki" hidden>
     <h1 class="tytul-widoku">Statystyki</h1>
@@ -389,6 +411,9 @@
   <script src="mapa.js"></script>
   <script src="wyprawy.js"></script>
   <script src="statystyki.js"></script>
+  <!-- Atlas ryb: najpierw dane, potem logika (wersja 16) -->
+  <script src="atlas-dane.js"></script>
+  <script src="atlas.js"></script>
   <script src="doradca.js"></script>
   <script src="start.js"></script>
   <!-- kopia.js na końcu, bo korzysta z funkcji z pozostałych plików -->

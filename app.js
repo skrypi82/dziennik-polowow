@@ -638,11 +638,17 @@ formularz.addEventListener('submit', async (zdarzenie) => {
   const wyprawa = znajdzWyprawe(dane, await pobierzWszystkie('wyprawy'));
   dane.wyprawaId = wyprawa ? wyprawa.id : null;
 
+  // Wersja 16: ostrzeżenia o przepisach liczymy PRZED zapisem (atlas.js).
+  // Nie blokują zapisu – dziennik zapisuje też ryby wypuszczone.
+  const uwagiPrzepisow = ostrzezeniaDlaPolowu(dane, await iloscTegoDnia(dane.gatunek, dane.dataGodzina, stary ? stary.id : null))
+    .filter((o) => o.rodzaj !== 'info');
+  const dopisekPrzepisow = uwagiPrzepisow.length ? ` Uwaga: ${uwagiPrzepisow.map((o) => o.tekst).join(' ')}` : '';
+
   try {
     if (stary) {
       await aktualizujPolow(dane); // put() – zastępuje połów o tym samym id
       zakonczEdycjePolowu();
-      pokazKomunikat(`Zapisano zmiany: ${dane.gatunek}.`, true);
+      pokazKomunikat(`Zapisano zmiany: ${dane.gatunek}.${dopisekPrzepisow}`, !dopisekPrzepisow);
       await odswiezListe();
       await odswiezListeLowisk();
       await odswiezWyprawy();
@@ -653,7 +659,7 @@ formularz.addEventListener('submit', async (zdarzenie) => {
     }
 
     await zapiszPolow(dane);
-    pokazKomunikat(`Zapisano: ${dane.gatunek}.${uwaga}`, uwaga === '');
+    pokazKomunikat(`Zapisano: ${dane.gatunek}.${uwaga}${dopisekPrzepisow}`, uwaga === '' && !dopisekPrzepisow);
 
     // Czyścimy formularz, ale zostawiamy metodę, łowisko i zestaw (pola metody),
     // bo na jednej wyprawie zwykle się nie zmieniają.
@@ -667,6 +673,7 @@ formularz.addEventListener('submit', async (zdarzenie) => {
     formularz.lowisko.value = lowisko;
     narysujPolaMetody(metoda, zostawionePolaMetody);
     poleDataGodzina.value = terazLokalnie();
+    odswiezOstrzezeniaFormularza(); // formularz wyczyszczony – chowamy ramkę ostrzeżeń
 
     await odswiezListe();
     await odswiezListeLowisk(); // zmieniła się liczba połowów na łowisku
@@ -722,6 +729,7 @@ function rozpocznijEdycjePolowu(polow) {
 
   pokazZakladke('polowy');
   otworzFormularzPolowu(); // wersja 14: formularz jest domyślnie zwinięty
+  odswiezOstrzezeniaFormularza(); // wersja 16: ostrzeżenia także dla edytowanego połowu
 }
 
 function zakonczEdycjePolowu() {
@@ -734,6 +742,7 @@ function zakonczEdycjePolowu() {
   document.getElementById('naglowek-formularza-polowu').textContent = 'Dodaj połów';
   document.getElementById('przycisk-zapisz-polow').textContent = 'Zapisz połów';
   document.getElementById('przycisk-anuluj-polow').hidden = true;
+  odswiezOstrzezeniaFormularza(); // wersja 16: ramka ostrzeżeń dla pustego formularza znika
 }
 
 document.getElementById('przycisk-anuluj-polow').addEventListener('click', async () => {
@@ -770,6 +779,8 @@ function pokazZakladke(nazwa) {
   if (nazwa === 'statystyki') {
     odswiezStatystyki().catch((blad) => console.error('Błąd statystyk:', blad));
   }
+  // Atlas ryb (wersja 16) rysujemy przy wejściu – plakietka „okres ochronny” zależy od dnia.
+  if (nazwa === 'atlas') odswiezAtlas();
   // Ekran Start (wersja 13) przelicza podsumowanie przy każdym wejściu (start.js).
   if (nazwa === 'start') {
     odswiezStart().catch((blad) => console.error('Błąd ekranu Start:', blad));

@@ -733,6 +733,131 @@ button.kafel:active {
   font-weight: 600;
 }
 
+/* ===== Atlas ryb i ostrzeżenia o przepisach (wersja 16) ===== */
+
+/* Kafelek „Atlas ryb” na Starcie: jasnoturkusowy, bez zdjęcia */
+.kafel-atlas,
+.kafel-atlas:active {
+  background: linear-gradient(135deg, #e3f1ee 0%, #c9e4de 100%);
+  color: #1c5a4c;
+  gap: 14px;
+}
+
+.kafel-atlas .kafel-tekst {
+  flex: 1;
+}
+
+/* Ramka ostrzeżeń w formularzu połowu */
+.ostrzezenie-przepisow {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--ostrzezenie-tlo);
+  border: 1px solid var(--ostrzezenie-ramka);
+  font-size: 0.9rem;
+}
+
+.ostrzezenie-przepisow p {
+  margin: 0 0 6px;
+}
+
+.ostrzezenie-zakaz { color: var(--blad); font-weight: 700; }
+.ostrzezenie-uwaga { color: var(--ostrzezenie-tekst); font-weight: 600; }
+.ostrzezenie-info  { color: var(--sukces); }
+
+.ostrzezenie-przepisow button {
+  margin-top: 2px;
+}
+
+#szukaj-atlas {
+  margin-bottom: 12px;
+}
+
+.filtr-atlasu {
+  margin-bottom: 12px;
+}
+
+.lista-atlasu {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+
+.karta-atlasu {
+  margin-bottom: 10px;
+  border-radius: 16px;
+  background: var(--karta);
+  box-shadow: var(--cien);
+  overflow: hidden;
+}
+
+.atlas-gora {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 14px;
+  cursor: pointer;
+}
+
+.atlas-obraz {
+  flex: none;
+  width: 76px;
+  height: 52px;
+  border-radius: 10px;
+  background-size: cover;
+  background-position: center;
+}
+
+.atlas-tekst i {
+  color: var(--tekst-slaby);
+  font-size: 0.85rem;
+}
+
+.atlas-status {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.status-okres     { background: #fde2d2; color: #9a3d0c; }
+.status-chroniony { background: #dbe9f8; color: #1f4f7a; }
+.status-obcy      { background: #f6d6d3; color: #9b2a20; }
+.status-okreg     { background: #e1efe6; color: #1c5a4c; }
+
+.atlas-wiecej {
+  display: none;
+  padding: 0 14px 14px;
+  border-top: 1px solid var(--ramka);
+  font-size: 0.92rem;
+}
+
+.rozwiniete .atlas-wiecej {
+  display: block;
+}
+
+.atlas-wiecej p {
+  margin: 8px 0 0;
+}
+
+.atlas-okreg {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--tlo);
+}
+
+.atlas-okreg label {
+  font-size: 0.85rem;
+}
+
+.atlas-zrodlo {
+  font-size: 0.8rem;
+}
+
 /* ===== Ekran Połowy: nagłówek z przyciskiem "+" i filtr gatunków ===== */
 
 .naglowek-polowy {
