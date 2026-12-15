@@ -600,6 +600,10 @@ function pokazZakladke(nazwa) {
   if (nazwa === 'statystyki') {
     odswiezStatystyki().catch((blad) => console.error('Błąd statystyk:', blad));
   }
+  // Mapa łowisk powstaje przy pierwszym wejściu w zakładkę (mapa.js).
+  if (nazwa === 'lowiska') {
+    pokazMape().catch((blad) => console.error('Błąd mapy:', blad));
+  }
   window.scrollTo(0, 0);
 }
 

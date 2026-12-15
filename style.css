@@ -428,3 +428,20 @@ p.blad-tekst {
   padding: 1px 6px;
   white-space: nowrap;
 }
+
+/* ===== Mapa łowisk ===== */
+.mapa {
+  height: 320px;
+  border-radius: 10px;
+  z-index: 0;  /* mapa nie może zasłaniać przyklejonych zakładek u góry */
+}
+
+/* Tryb wyboru punktu: celownik zamiast rączki i wyraźna ramka */
+.mapa.wybor {
+  cursor: crosshair;
+  outline: 3px solid #c0392b;
+}
+
+.leaflet-popup-content button {
+  margin-top: 6px;
+}

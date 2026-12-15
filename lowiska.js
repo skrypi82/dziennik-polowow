@@ -186,10 +186,12 @@ function rozpocznijEdycjeLowiska(lowisko) {
   document.getElementById('przycisk-anuluj-lowisko').hidden = false;
   pokazKomunikatLowiska('', true);
   formularzLowiska.scrollIntoView({ behavior: 'smooth' }); // przewiń do formularza
+  pokazNaMapie(lowisko.gps); // mapa.js – przesuń mapę na to łowisko
 }
 
 function wyczyscFormularzLowiska() {
   formularzLowiska.reset();
+  usunWybranyPunkt(); // mapa.js – czerwone kółko wyboru znika razem z formularzem
   poleLowiskoId.value = '';
   document.getElementById('naglowek-formularza-lowiska').textContent = 'Dodaj łowisko';
   document.getElementById('przycisk-zapisz-lowisko').textContent = 'Zapisz łowisko';
@@ -219,6 +221,7 @@ async function usunLowisko(lowisko, liczbaPolowow) {
   pokazKomunikatLowiska(`Usunięto łowisko „${lowisko.nazwa}”.`, true);
   await odswiezListeLowisk();
   await odswiezWyborLowiska();
+  await odswiezMape(); // mapa.js – usuń znacznik
 }
 
 formularzLowiska.addEventListener('submit', async (zdarzenie) => {
@@ -267,6 +270,7 @@ formularzLowiska.addEventListener('submit', async (zdarzenie) => {
     wyczyscFormularzLowiska();
     await odswiezListeLowisk();
     await odswiezWyborLowiska();
+    await odswiezMape(); // mapa.js – nowy lub przesunięty znacznik
     await odswiezListe(); // nazwa łowiska widnieje też przy połowach
     await odswiezWyprawy(); // ...i przy wyprawach
     uzupelnijBrakujacaPogode(); // nowy GPS łowiska może pozwolić pobrać brakującą pogodę

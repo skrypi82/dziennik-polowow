@@ -14,7 +14,7 @@
 // Przeglądarka zauważy zmianę w sw.js, pobierze nowe pliki i usunie stare.
 // =====================================================================
 
-const WERSJA = 'v8'; // v8: statystyki (statystyki.js)
+const WERSJA = 'v9'; // v9: mapa łowisk (mapa.js, Leaflet)
 const NAZWA_CACHE = `dziennik-polowow-${WERSJA}`;
 
 // Wszystkie pliki potrzebne do działania aplikacji bez internetu.
@@ -30,6 +30,12 @@ const PLIKI_APLIKACJI = [
   './lowiska.js',
   './wyprawy.js',
   './statystyki.js',
+  './mapa.js',
+  './biblioteki/leaflet/leaflet.js',
+  './biblioteki/leaflet/leaflet.css',
+  './biblioteki/leaflet/images/marker-icon.png',
+  './biblioteki/leaflet/images/marker-icon-2x.png',
+  './biblioteki/leaflet/images/marker-shadow.png',
   './kopia.js',
   './manifest.json',
   './ikony/ikona-192.png',

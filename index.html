@@ -5,6 +5,8 @@
   <!-- Dopasowanie szerokości strony do ekranu telefonu -->
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dziennik połowów</title>
+  <!-- Biblioteka map Leaflet (kopia lokalna – działa także offline) -->
+  <link rel="stylesheet" href="biblioteki/leaflet/leaflet.css">
   <link rel="stylesheet" href="style.css">
 
   <!-- PWA: opis aplikacji do instalacji na ekranie telefonu (nazwa, ikony, kolory) -->
@@ -240,10 +242,11 @@
         <label for="lowisko-wspolrzedne">Współrzędne GPS</label>
         <input id="lowisko-wspolrzedne" placeholder="np. 50.0399, 18.3064" autocomplete="off">
         <p class="opis">
-          Stojąc nad wodą, kliknij przycisk poniżej. Możesz też wkleić współrzędne
-          z Map Google (przytrzymaj palec na mapie i skopiuj liczby z góry ekranu).
+          Stojąc nad wodą, użyj pierwszego przycisku poniżej. W domu wybierz punkt na mapie
+          albo wklej współrzędne z Map Google.
         </p>
         <button type="button" id="przycisk-gps-lowiska" class="przycisk-drugorzedny">Wstaw moje obecne położenie</button>
+        <button type="button" id="przycisk-mapa-lowiska" class="przycisk-drugorzedny">Wybierz na mapie</button>
 
         <label for="lowisko-notatka">Notatka</label>
         <textarea id="lowisko-notatka" rows="2"></textarea>
@@ -253,6 +256,13 @@
         <button type="submit" id="przycisk-zapisz-lowisko">Zapisz łowisko</button>
         <button type="button" id="przycisk-anuluj-lowisko" class="przycisk-drugorzedny" hidden>Anuluj edycję</button>
       </form>
+    </section>
+
+    <!-- Mapa (mapa.js). Wysokość mapy ustawia style.css (.mapa) -->
+    <section>
+      <h2>Mapa łowisk</h2>
+      <div id="mapa" class="mapa"></div>
+      <p id="info-mapy" class="opis"></p>
     </section>
 
     <section>
@@ -294,6 +304,8 @@
   <script src="zdjecia.js"></script>
   <script src="app.js"></script>
   <script src="lowiska.js"></script>
+  <script src="biblioteki/leaflet/leaflet.js"></script>
+  <script src="mapa.js"></script>
   <script src="wyprawy.js"></script>
   <script src="statystyki.js"></script>
   <!-- kopia.js na końcu, bo korzysta z funkcji z pozostałych plików -->
