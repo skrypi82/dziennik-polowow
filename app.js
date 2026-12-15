@@ -274,6 +274,22 @@ async function odswiezListe() {
       li.append(elNotatka);
     }
 
+    // Przyciski "Edytuj" i "Usuń" (edycja połowu).
+    const przyciski = document.createElement('div');
+    przyciski.className = 'male-przyciski';
+    const edytuj = document.createElement('button');
+    edytuj.type = 'button';
+    edytuj.className = 'przycisk-drugorzedny';
+    edytuj.textContent = 'Edytuj';
+    edytuj.addEventListener('click', () => rozpocznijEdycjePolowu(polow));
+    const usun = document.createElement('button');
+    usun.type = 'button';
+    usun.className = 'przycisk-usun';
+    usun.textContent = 'Usuń';
+    usun.addEventListener('click', () => usunPolow(polow));
+    przyciski.append(edytuj, usun);
+    li.append(przyciski);
+
     listaPolowow.append(li);
   }
 }
@@ -423,10 +439,23 @@ formularz.addEventListener('submit', async (zdarzenie) => {
     return; // przerywamy, nic nie zapisujemy
   }
 
-  // Położenie GPS – tylko gdy zaznaczono „Jestem nad wodą”.
+  // Edycja: zachowujemy numer, chwilę utworzenia i GPS telefonu ze starej wersji.
+  // Pogodę zachowujemy, jeśli nie zmieniła się godzina, a przy połowie bez GPS
+  // telefonu także łowisko (bo wtedy pogoda pochodzi z GPS łowiska).
+  const stary = edytowanyPolow;
+  if (stary) {
+    dane.id = stary.id;
+    dane.utworzono = stary.utworzono;
+    dane.gps = stary.gps || null;
+    const zmianaGodziny = dane.dataGodzina !== stary.dataGodzina;
+    const zmianaLowiska = dane.lowiskoId !== stary.lowiskoId;
+    dane.warunki = (zmianaGodziny || (zmianaLowiska && !stary.gps)) ? null : (stary.warunki || null);
+  }
+
+  // Położenie GPS – tylko gdy zaznaczono „Jestem nad wodą” (i nie przy edycji).
   // Brak GPS nie blokuje zapisu: połów zapisze się bez pogody.
   let uwaga = '';
-  if (formularz.zapiszGps.checked) {
+  if (!stary && formularz.zapiszGps.checked) {
     pokazKomunikat('Pobieram położenie GPS…', true);
     try {
       dane.gps = await pobierzPolozenie();
@@ -441,6 +470,19 @@ formularz.addEventListener('submit', async (zdarzenie) => {
   dane.wyprawaId = wyprawa ? wyprawa.id : null;
 
   try {
+    if (stary) {
+      await aktualizujPolow(dane); // put() – zastępuje połów o tym samym id
+      zakonczEdycjePolowu();
+      pokazKomunikat(`Zapisano zmiany: ${dane.gatunek}.`, true);
+      await odswiezListe();
+      await odswiezListeLowisk();
+      await odswiezWyprawy();
+      await ustawFormularzPolowuDlaWyprawy();
+      pokazZajeteMiejsce();
+      uzupelnijBrakujacaPogode();
+      return;
+    }
+
     await zapiszPolow(dane);
     pokazKomunikat(`Zapisano: ${dane.gatunek}.${uwaga}`, uwaga === '');
 
@@ -471,6 +513,75 @@ formularz.addEventListener('submit', async (zdarzenie) => {
     pokazKomunikat('Nie udało się zapisać połowu. Spróbuj ponownie.', false);
   }
 });
+
+// ---------------------------------------------------------------------
+// Edycja i usuwanie połowu
+// ---------------------------------------------------------------------
+// "Edytuj" wpisuje dane połowu do formularza na górze. Formularz zmienia wtedy
+// nagłówek i przycisk, a zapis zastępuje istniejący połów zamiast dodawać nowy.
+
+let edytowanyPolow = null; // cały obiekt edytowanego połowu albo null
+
+function rozpocznijEdycjePolowu(polow) {
+  edytowanyPolow = polow;
+
+  formularz.gatunek.value = polow.gatunek;
+  formularz.waga.value = polow.wagaKg != null ? poPolsku(polow.wagaKg) : '';
+  formularz.dlugosc.value = polow.dlugoscCm != null ? poPolsku(polow.dlugoscCm) : '';
+  formularz.glebokosc.value = polow.glebokoscM != null ? poPolsku(polow.glebokoscM) : '';
+  formularz.metoda.value = polow.metoda;
+  narysujPolaMetody(polow.metoda, polow.polaMetody || {});
+  // Przynętę wpisujemy PO narysowaniu pól metody, bo narysujPolaMetody czyści to pole
+  // przy metodach z własnymi polami przynęty.
+  formularz.przyneta.value = polow.przyneta || '';
+  // Łowisko: wybieramy je, jeśli istnieje na liście; inaczej „bez łowiska”.
+  const jestNaLiscie = [...formularz.lowisko.options].some((o) => o.value === String(polow.lowiskoId));
+  formularz.lowisko.value = jestNaLiscie ? String(polow.lowiskoId) : '';
+  formularz.dataGodzina.value = polow.dataGodzina;
+  formularz.wypuszczona.checked = !!polow.wypuszczona;
+  formularz.notatka.value = polow.notatka || '';
+  ustawZdjecieDoEdycji(polow.zdjecie instanceof Blob ? polow.zdjecie : null);
+
+  // Przy edycji nie pobieramy nowego GPS – zostaje ten z chwili połowu.
+  document.getElementById('blok-gps').hidden = true;
+  document.getElementById('naglowek-formularza-polowu').textContent = 'Edytuj połów';
+  document.getElementById('przycisk-zapisz-polow').textContent = 'Zapisz zmiany';
+  document.getElementById('przycisk-anuluj-polow').hidden = false;
+  formularz.querySelectorAll('.blad').forEach((pole) => pole.classList.remove('blad'));
+  pokazKomunikat('', true);
+
+  pokazZakladke('polowy');
+  formularz.scrollIntoView({ behavior: 'smooth' });
+}
+
+function zakonczEdycjePolowu() {
+  edytowanyPolow = null;
+  formularz.reset();
+  wyczyscZdjecie();
+  narysujPolaMetody('');
+  poleDataGodzina.value = terazLokalnie();
+  document.getElementById('blok-gps').hidden = false;
+  document.getElementById('naglowek-formularza-polowu').textContent = 'Dodaj połów';
+  document.getElementById('przycisk-zapisz-polow').textContent = 'Zapisz połów';
+  document.getElementById('przycisk-anuluj-polow').hidden = true;
+}
+
+document.getElementById('przycisk-anuluj-polow').addEventListener('click', async () => {
+  zakonczEdycjePolowu();
+  pokazKomunikat('', true);
+  await ustawFormularzPolowuDlaWyprawy(); // gdy trwa wyprawa – jej łowisko i metoda
+});
+
+async function usunPolow(polow) {
+  if (!confirm(`Usunąć połów: ${polow.gatunek} (${polow.dataGodzina.replace('T', ' ')})?`)) return;
+  await usunRekord('polowy', polow.id);
+  if (edytowanyPolow && edytowanyPolow.id === polow.id) zakonczEdycjePolowu();
+  pokazKomunikat(`Usunięto połów: ${polow.gatunek}.`, true);
+  await odswiezListe();
+  await odswiezListeLowisk();
+  await odswiezWyprawy();
+  pokazZajeteMiejsce();
+}
 
 // ---------------------------------------------------------------------
 // Zakładki (krok 4a)

@@ -81,6 +81,15 @@ function wyczyscZdjecie() {
   pokazPodglad(null, '');
 }
 
+// Wywoływane z app.js przy edycji połowu: pokazuje jego obecne zdjęcie.
+// Można je zostawić, usunąć albo wybrać nowe.
+function ustawZdjecieDoEdycji(blob) {
+  wybraneZdjecie = blob || null;
+  poleZdjecia.value = '';
+  pokazPodglad(wybraneZdjecie,
+    wybraneZdjecie ? `Obecne zdjęcie (${Math.round(wybraneZdjecie.size / 1024)} KB).` : '');
+}
+
 // Wywoływane z app.js przy zapisie połowu.
 function pobierzWybraneZdjecie() {
   return wybraneZdjecie;

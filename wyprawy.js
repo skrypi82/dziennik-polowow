@@ -29,6 +29,9 @@ const poleNotatkaTrwajacej = document.getElementById('trwajaca-notatka');
 const komunikatTrwajacej = document.getElementById('komunikat-trwajacej');
 const pasekWyprawy = document.getElementById('pasek-wyprawy'); // na zakładce Połowy
 
+// Wyprawa, którą właśnie edytujemy (cały obiekt z bazy), albo null.
+let edytowanaWyprawa = null;
+
 function pokazKomunikatWyprawy(element, tekst, czySukces) {
   element.textContent = tekst;
   element.className = czySukces ? 'sukces' : 'blad-tekst';
@@ -126,7 +129,8 @@ async function odswiezWyprawy() {
 
   // --- Trwająca wyprawa: karta „Zakończ” zamiast formularza „Rozpocznij” ---
   sekcjaTrwajaca.hidden = !trwajaca;
-  sekcjaNowaWyprawa.hidden = !!trwajaca; // "!!" zamienia obiekt/null na prawda/fałsz
+  // "!!" zamienia obiekt/null na prawda/fałsz. Podczas edycji formularz jest widoczny zawsze.
+  sekcjaNowaWyprawa.hidden = !!trwajaca && !edytowanaWyprawa;
   pasekWyprawy.hidden = !trwajaca;
 
   if (trwajaca) {
@@ -196,7 +200,14 @@ async function odswiezWyprawy() {
     usun.className = 'przycisk-usun';
     usun.textContent = 'Usuń wyprawę';
     usun.addEventListener('click', () => usunWyprawe(w, ryby));
-    przyciski.append(usun);
+
+    const edytuj = document.createElement('button');
+    edytuj.type = 'button';
+    edytuj.className = 'przycisk-drugorzedny';
+    edytuj.textContent = 'Edytuj';
+    edytuj.addEventListener('click', () => rozpocznijEdycjeWyprawy(w));
+
+    przyciski.append(edytuj, usun);
     li.append(przyciski);
 
     listaWypraw.append(li);
@@ -237,6 +248,12 @@ formularzWyprawy.addEventListener('submit', async (zdarzenie) => {
   if (start === '') bledy.push('Podaj godzinę rozpoczęcia.');
   if (koniec && start && koniec <= start) bledy.push('Koniec musi być później niż rozpoczęcie.');
   if (bledy.length > 0) { pokazKomunikatWyprawy(komunikatWyprawy, bledy.join(' '), false); return; }
+
+  // Edycja istniejącej wyprawy ma osobną funkcję (niżej).
+  if (edytowanaWyprawa) {
+    await zapiszEdycjeWyprawy(lowiskoId, metoda, start, koniec);
+    return;
+  }
 
   const wyprawy = await pobierzWszystkie('wyprawy');
   if (!koniec && trwajacaWyprawa(wyprawy)) {
@@ -296,6 +313,98 @@ formularzWyprawy.addEventListener('submit', async (zdarzenie) => {
 });
 
 // ---------------------------------------------------------------------
+// Edycja wyprawy
+// ---------------------------------------------------------------------
+// "Edytuj" wpisuje dane wyprawy do formularza „Nowa wyprawa”, który na czas
+// edycji zmienia nagłówek i przycisk. Edytować można też trwającą wyprawę.
+function rozpocznijEdycjeWyprawy(wyprawa) {
+  edytowanaWyprawa = wyprawa;
+  poleWyprawaLowisko.value = wyprawa.lowiskoId;
+  poleWyprawaMetoda.value = wyprawa.metoda;
+  poleWyprawaStart.value = wyprawa.start;
+  poleWyprawaKoniec.value = wyprawa.koniec || '';
+  poleWyprawaNotatka.value = wyprawa.notatka || '';
+
+  document.getElementById('naglowek-formularza-wyprawy').textContent = 'Edytuj wyprawę';
+  document.getElementById('przycisk-zapisz-wyprawe').textContent = 'Zapisz zmiany';
+  document.getElementById('przycisk-anuluj-wyprawe').hidden = false;
+  sekcjaNowaWyprawa.hidden = false;
+  pokazKomunikatWyprawy(komunikatWyprawy, '', true);
+  sekcjaNowaWyprawa.scrollIntoView({ behavior: 'smooth' });
+}
+
+async function zakonczEdycjeWyprawy() {
+  edytowanaWyprawa = null;
+  formularzWyprawy.reset();
+  poleWyprawaStart.value = terazLokalnie();
+  document.getElementById('naglowek-formularza-wyprawy').textContent = 'Nowa wyprawa';
+  document.getElementById('przycisk-zapisz-wyprawe').textContent = 'Rozpocznij / zapisz wyprawę';
+  document.getElementById('przycisk-anuluj-wyprawe').hidden = true;
+  await odswiezWyprawy(); // przywraca właściwą widoczność formularza
+}
+
+async function zapiszEdycjeWyprawy(lowiskoId, metoda, start, koniec) {
+  const stara = edytowanaWyprawa;
+
+  // Usunięcie końca zrobiłoby z wyprawy trwającą – a naraz może trwać tylko jedna.
+  const inneTrwajace = (await pobierzWszystkie('wyprawy'))
+    .filter((w) => !w.koniec && w.id !== stara.id);
+  if (!koniec && inneTrwajace.length > 0) {
+    pokazKomunikatWyprawy(komunikatWyprawy, 'Trwa inna wyprawa. Podaj koniec tej wyprawy.', false);
+    return;
+  }
+
+  const lowisko = (await pobierzWszystkie('lowiska')).find((l) => l.id === lowiskoId);
+  // { ...stara, ... } – kopia starej wyprawy z podmienionymi polami.
+  // Numer (id) i chwila utworzenia zostają, więc kopie zapasowe rozpoznają tę samą wyprawę.
+  const nowa = {
+    ...stara,
+    lowiskoId,
+    lowisko: lowisko.nazwa,
+    metoda,
+    start,
+    koniec,
+    notatka: poleWyprawaNotatka.value.trim(),
+    ksiezyc: obliczFazeKsiezyca(start),
+  };
+  // Pogoda dotyczy miejsca i godziny startu. Gdy się zmieniły, pobierzemy ją od nowa.
+  if (start !== stara.start || lowiskoId !== stara.lowiskoId) nowa.warunki = null;
+
+  try {
+    await zapiszRekord('wyprawy', nowa);
+
+    // Przypisanie połowów od nowa: połowy, które już nie pasują (np. po skróceniu
+    // wyprawy), tracą przypisanie, a nowe pasujące zostają dopisane.
+    let odpiete = 0;
+    for (const polow of await pobierzPolowy()) {
+      if (polow.wyprawaId === nowa.id && !znajdzWyprawe(polow, [nowa])) {
+        polow.wyprawaId = null;
+        await aktualizujPolow(polow);
+        odpiete++;
+      }
+    }
+    const dopiete = await przypiszPolowyDoWyprawy(nowa);
+
+    let tekst = 'Zapisano zmiany wyprawy.';
+    if (dopiete) tekst += ` Dopisane połowy: ${dopiete}.`;
+    if (odpiete) tekst += ` Połowy poza czasem lub łowiskiem wyprawy (${odpiete}) są teraz bez wyprawy.`;
+
+    await zakonczEdycjeWyprawy();
+    pokazKomunikatWyprawy(komunikatWyprawy, tekst, true);
+    await ustawFormularzPolowuDlaWyprawy();
+    uzupelnijBrakujacaPogode();
+  } catch (blad) {
+    console.error('Błąd zapisu zmian wyprawy:', blad);
+    pokazKomunikatWyprawy(komunikatWyprawy, 'Nie udało się zapisać zmian.', false);
+  }
+}
+
+document.getElementById('przycisk-anuluj-wyprawe').addEventListener('click', async () => {
+  await zakonczEdycjeWyprawy();
+  pokazKomunikatWyprawy(komunikatWyprawy, '', true);
+});
+
+// ---------------------------------------------------------------------
 // Zakończenie trwającej wyprawy
 // ---------------------------------------------------------------------
 document.getElementById('przycisk-zakoncz-wyprawe').addEventListener('click', async () => {
@@ -344,6 +453,7 @@ async function usunWyprawe(wyprawa, ryby) {
     await aktualizujPolow(polow);
   }
   await usunRekord('wyprawy', wyprawa.id);
+  if (edytowanaWyprawa && edytowanaWyprawa.id === wyprawa.id) await zakonczEdycjeWyprawy();
   pokazKomunikatWyprawy(komunikatWyprawy, 'Usunięto wyprawę.', true);
   await odswiezWyprawy();
 }
