@@ -14,7 +14,7 @@
 // Przeglądarka zauważy zmianę w sw.js, pobierze nowe pliki i usunie stare.
 // =====================================================================
 
-const WERSJA = 'v17'; // v17: położenie GPS łowisk z regulaminu okręgu
+const WERSJA = 'v18'; // v18: okręgi Bielsko-Biała i Częstochowa
 
 // importScripts wczytuje inny plik .js do Service Workera. Bierzemy z niego
 // listę zdjęć atlasu (ZDJECIA_ATLASU), żeby nie przepisywać tu 56 nazw plików.

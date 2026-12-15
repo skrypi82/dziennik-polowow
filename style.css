@@ -1188,3 +1188,14 @@ p.blad-tekst {
   margin: 3px 0;
   font-size: 0.85rem;
 }
+
+/* Wersja 21: zasady wybranego łowiska z regulaminu (pod listą łowisk) */
+.zasady-lowiska-pzw {
+  margin: 8px 0 4px;
+  padding: 10px 12px 10px 28px;
+  background: #e1efe6;
+  border-radius: 12px;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+.zasady-lowiska-pzw li + li { margin-top: 4px; }

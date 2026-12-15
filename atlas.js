@@ -99,7 +99,7 @@ function ostrzezeniaDlaPolowu(dane, kontekst = {}) {
   const iloscDzis = kontekst.iloscDzis || 0;
   const okreg = pobierzZasadyOkregu()[g.klucz] || {}; // „Twoje zasady” wpisane ręcznie
   // okregi.js; null = brak okręgu. Łowisko własne / komercyjne – tylko przepisy ogólnopolskie (wersja 19).
-  const zasadyPZW = kontekst.komercyjne ? null : zasadyOkreguDlaGatunku(g, kontekst.lowiskoPZW, kontekst.okregPZW);
+  const zasadyPZW = kontekst.komercyjne ? null : zasadyOkreguDlaGatunku(g, kontekst.lowiskoPZW, kontekst.okregPZW, kontekst.typWody);
   const wypuszczona = !!dane.wypuszczona;
 
   if (g.obcy) {

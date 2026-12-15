@@ -1,5 +1,5 @@
 // =====================================================================
-// okregi.js – wybór okręgu PZW i jego zasady (wersja 18)
+// okregi.js – wybór okręgu PZW i jego zasady (wersja 18, rozszerzone w wersji 21)
 // =====================================================================
 // Dane regulaminów są w okregi-pzw.js. Tutaj jest:
 //   1. zapamiętanie wybranego okręgu (localStorage),
@@ -30,8 +30,9 @@ function znajdzLowiskoPZW(id, kluczOkregu) {
   return okreg.lowiska.find((l) => (l.id || l.nr) === id) || null;
 }
 
+// bezNumeru (wersja 21) – łowisko bez numeru w regulaminie (np. Potok Żylica).
 function nazwaLowiskaPZW(l) {
-  return l.nr === 'IX' ? l.nazwa : `${l.nr} ${l.nazwa}`;
+  return l.nr === 'IX' || l.bezNumeru ? l.nazwa : `${l.nr} ${l.nazwa}`;
 }
 
 // ---------------------------------------------------------------------
@@ -43,23 +44,43 @@ function nazwaLowiskaPZW(l) {
 // Zasada łowiska ZASTĘPUJE ogólną zasadę okręgu dla tego samego gatunku
 // (np. okoń 20 cm na Paprocanach zamiast 15 cm), a okresy się sumują.
 // kluczOkregu (wersja 19) – okręg zapisany przy łowisku; pominięty = okręg z atlasu.
-function zasadyOkreguDlaGatunku(g, idLowiskaPZW, kluczOkregu) {
+// typWody (wersja 21) – 'rzeka', 'zbiornik', 'jezioro', 'staw' albo null (nie wiadomo).
+//   Potrzebny, bo niektóre okręgi mają inne zasady na rzekach i na zbiornikach:
+//   bezRzek – zasada ogólna nie dotyczy rzek (np. karp w Okręgu Częstochowa),
+//   okresyZbiornik – dodatkowy, dłuższy okres na zbiornikach,
+//   gornyZbiornik – górny wymiar tylko na zbiornikach powyżej 20 ha.
+//   Gdy typ wody jest nieznany, zasady „zbiornikowe” też pokazujemy (ostrożniej).
+function zasadyOkreguDlaGatunku(g, idLowiskaPZW, kluczOkregu, typWody) {
   const okreg = kluczOkregu ? OKREGI_PZW[kluczOkregu] : wybranyOkreg();
   if (!okreg || !g) return null;
   const lowisko = znajdzLowiskoPZW(idLowiskaPZW, kluczOkregu);
   const nazwaL = lowisko ? `łowisko ${nazwaLowiskaPZW(lowisko)}` : '';
 
-  const ogolne = lowisko && lowisko.zastepujeOgolne ? {} : (okreg.gatunki[g.nazwa] || {});
+  const typ = (lowisko && lowisko.typ) || typWody || null;
+  const rzeka = typ === 'rzeka';
+  let ogolne = lowisko && lowisko.zastepujeOgolne ? {} : (okreg.gatunki[g.nazwa] || {});
+  if (ogolne.bezRzek && rzeka) ogolne = {}; // na rzece ta zasada okręgu nie obowiązuje
   const zLowiska = (lowisko && lowisko.gatunki && lowisko.gatunki[g.nazwa]) || {};
 
   const wynik = { okreg, lowisko, okresy: [], limity: [], zakazy: [], przedzialy: [], uwaga: ogolne.uwaga || null };
 
   if (zLowiska.wymiar != null) wynik.wymiar = { cm: zLowiska.wymiar, gdzie: nazwaL };
   else if (ogolne.wymiar != null) wynik.wymiar = { cm: ogolne.wymiar, gdzie: okreg.krotko };
+  // Górny wymiar: z łowiska, z ogólnych zasad (wersja 21) albo „tylko zbiorniki > 20 ha”.
+  // warunkowy: true – nie wiemy, czy zbiornik ma ponad 20 ha, więc to tylko podpowiedź.
   if (zLowiska.gorny != null) wynik.gorny = { cm: zLowiska.gorny, gdzie: nazwaL };
+  else if (ogolne.gorny != null) wynik.gorny = { cm: ogolne.gorny, gdzie: okreg.krotko };
+  else if (ogolne.gornyZbiornik != null && !rzeka) {
+    wynik.gorny = { cm: ogolne.gornyZbiornik, gdzie: `${okreg.krotko}, zbiorniki powyżej 20 ha`, warunkowy: true };
+  }
   for (const [od, doCm] of zLowiska.przedzialy || []) wynik.przedzialy.push({ od, do: doCm, gdzie: nazwaL });
 
   for (const o of ogolne.okresy || []) wynik.okresy.push({ ...o, gdzie: okreg.krotko });
+  if (!rzeka) {
+    for (const o of ogolne.okresyZbiornik || []) {
+      if (!wynik.okresy.some((x) => x.od === o.od && x.do === o.do)) wynik.okresy.push({ ...o, gdzie: `${okreg.krotko}, zbiorniki` });
+    }
+  }
   for (const o of zLowiska.okresy || []) {
     // ten sam okres co w ogólnych zasadach nie musi być powtarzany
     if (!wynik.okresy.some((x) => x.od === o.od && x.do === o.do)) wynik.okresy.push({ ...o, gdzie: nazwaL });
@@ -78,6 +99,8 @@ function zasadyOkreguDlaGatunku(g, idLowiskaPZW, kluczOkregu) {
     if (!z.gatunki || z.gatunki.includes(g.nazwa)) wynik.zakazy.push({ ...z, gdzie: nazwaL });
   }
   wynik.noKill = !!(lowisko && lowisko.noKill);
+  // Wersja 21: na tym łowisku nie wolno zabierać tego gatunku (np. amur na Tresnej).
+  wynik.bezZabierania = !!(lowisko && (lowisko.bezZabierania || []).includes(g.nazwa));
   return wynik;
 }
 
@@ -107,8 +130,15 @@ function ostrzezeniaOkregu(g, dane, zasady, kontekst) {
   // --- Górny wymiar i przedziały ochronne („powyżej 65 cm”, „150–190 cm”) ---
   if (dane.dlugoscCm != null) {
     if (zasady.gorny && dane.dlugoscCm > zasady.gorny.cm) {
-      wynik.push({ rodzaj: wypuszczona ? 'info' : 'uwaga',
-        tekst: `${g.nazwa} ${poPolsku(dane.dlugoscCm)} cm – powyżej ${zasady.gorny.cm} cm jest pod ochroną (${zasady.gorny.gdzie}).${dopisek}` });
+      if (zasady.gorny.warunkowy) {
+        // Nie wiemy, jak duży jest zbiornik – tylko podpowiedź, nie twarde ostrzeżenie.
+        wynik.push({ rodzaj: 'info',
+          tekst: `${g.nazwa} ${poPolsku(dane.dlugoscCm)} cm – jeśli to zbiornik powyżej 20 ha, ryba powyżej ${zasady.gorny.cm} cm jest pod ochroną (${zasady.okreg.krotko}).` +
+            (wypuszczona ? '' : ' Wtedy trzeba ją wypuścić.') });
+      } else {
+        wynik.push({ rodzaj: wypuszczona ? 'info' : 'uwaga',
+          tekst: `${g.nazwa} ${poPolsku(dane.dlugoscCm)} cm – powyżej ${zasady.gorny.cm} cm jest pod ochroną (${zasady.gorny.gdzie}).${dopisek}` });
+      }
     }
     for (const p of zasady.przedzialy) {
       if (dane.dlugoscCm >= p.od && dane.dlugoscCm <= p.do) {
@@ -132,6 +162,11 @@ function ostrzezeniaOkregu(g, dane, zasady, kontekst) {
     wynik.push({ rodzaj: 'uwaga', tekst: `Na łowisku ${nazwaLowiskaPZW(zasady.lowisko)} obowiązuje zakaz zabierania ryb – rybę trzeba wypuścić.` });
   }
 
+  // --- Zakaz zabierania tego gatunku na łowisku (wersja 21) ---
+  if (zasady.bezZabierania && !wypuszczona) {
+    wynik.push({ rodzaj: 'uwaga', tekst: `Na łowisku ${nazwaLowiskaPZW(zasady.lowisko)} nie wolno zabierać gatunku ${g.nazwa.toLowerCase()} – rybę trzeba wypuścić.` });
+  }
+
   // --- Spinning na zbiorniku 1.01–30.04: bez zabierania ryb ---
   const sbz = zasady.okreg.spinningBezZabierania;
   const typ = zasady.lowisko ? zasady.lowisko.typ : kontekst.typWody;
@@ -139,6 +174,14 @@ function ostrzezeniaOkregu(g, dane, zasady, kontekst) {
   if (sbz && md && zbiornik && dane.metoda === 'spinning' && !wypuszczona && !(zasady.lowisko && zasady.lowisko.zastepujeOgolne) &&
       dzienWOkresie(md, sbz.od, sbz.do)) {
     wynik.push({ rodzaj: 'uwaga', tekst: `${zasady.okreg.krotko}: na zbiornikach w okresie ${opisOkresu(sbz)} spinning tylko bez prawa zabierania ryb.` });
+  }
+
+  // --- Wersja 21: zakaz spinningu na wodach nizinnych (Okręg Częstochowa 1.01–31.05) ---
+  // Nie dotyczy rzek i wód górskich, dlatego sprawdzamy tylko zbiorniki, jeziora i stawy.
+  const zsz = zasady.okreg.zakazSpinninguZbiorniki;
+  if (zsz && md && zbiornik && dane.metoda === 'spinning' && !(zasady.lowisko && zasady.lowisko.gorska) &&
+      dzienWOkresie(md, zsz.od, zsz.do)) {
+    wynik.push({ rodzaj: 'uwaga', tekst: `${zasady.okreg.krotko}: na wodach nizinnych (zbiorniki) w okresie ${opisOkresu(zsz)} obowiązuje zakaz spinningu.` });
   }
 
   // --- Limity dobowe (także łączne dla kilku gatunków) ---
@@ -171,6 +214,7 @@ function opisZasadOkregu(g) {
   const linie = [];
   const czesci = [];
   if (z.wymiar) czesci.push(`wymiar ${z.wymiar.cm} cm`);
+  if (z.gorny) czesci.push(`powyżej ${z.gorny.cm} cm chroniony${z.gorny.warunkowy ? ' (zbiorniki powyżej 20 ha)' : ''}`);
   if (z.okresy.length) czesci.push(`okres ochronny ${z.okresy.map(opisOkresu).join(' i ')}`);
   for (const l of z.limity) czesci.push(`limit ${l.szt} szt./dobę${opisGrupy(l.gatunki)}`);
   linie.push(czesci.length ? czesci.join('; ') + (z.uwaga ? ` (${z.uwaga})` : '') : 'brak dodatkowych zasad w warunkach ogólnych');
@@ -182,12 +226,15 @@ function opisZasadOkregu(g) {
     const opis = [];
     const wl = l.gatunki && l.gatunki[g.nazwa];
     if (wl && wl.wymiar != null && (!z.wymiar || wl.wymiar !== z.wymiar.cm || l.zastepujeOgolne)) opis.push(`${wl.wymiar} cm`);
-    if (zl.gorny) opis.push(`powyżej ${zl.gorny.cm} cm chroniony`);
+    if (zl.gorny && zl.gorny.gdzie !== okreg.krotko && !zl.gorny.warunkowy) opis.push(`powyżej ${zl.gorny.cm} cm chroniony`);
+    if (zl.bezZabierania) opis.push('zakaz zabierania');
     for (const p of zl.przedzialy) opis.push(`${p.od}–${p.do} cm chroniony`);
     for (const o of zl.okresy.filter((o) => o.gdzie !== okreg.krotko)) opis.push(`okres ${opisOkresu(o)}`);
     for (const lim of zl.limity.filter((x) => x.gdzie !== okreg.krotko)) opis.push(`limit ${lim.szt} szt.${opisGrupy(lim.gatunki)}`);
     if ((l.bezLimitu || []).includes(g.nazwa)) opis.push('bez limitu');
-    for (const zk of zl.zakazy) opis.push(`${zk.tekst} ${opisOkresu(zk)}`);
+    // Wody górskie mają te same zakazy dla wszystkich gatunków – nie powtarzamy ich
+    // przy każdej rybie (są w „Najważniejszych zasadach” okręgu). Wersja 21.
+    if (!l.gorska) for (const zk of zl.zakazy) opis.push(`${zk.tekst} ${opisOkresu(zk)}`);
     if (opis.length) lowiska.push(`${nazwaLowiskaPZW(l)}: ${opis.join(', ')}`);
   }
   return { tytul: okreg.krotko, ogolne: linie[0], lowiska };
@@ -271,7 +318,23 @@ const poleRodzajLowiska = document.getElementById('lowisko-rodzaj');
 const poleOkregLowiska = document.getElementById('lowisko-okreg');
 const poleLowiskoPZW = document.getElementById('lowisko-pzw');
 const blokLowiskoPZW = document.getElementById('blok-lowisko-pzw');
-const TYP_Z_REGULAMINU = { zbiornik: 'zbiornik', rzeka: 'rzeka' }; // typ z okregi-pzw.js -> typ wody łowiska
+const TYP_Z_REGULAMINU = { zbiornik: 'zbiornik', rzeka: 'rzeka', staw: 'staw' };
+const listaZasadLowiska = document.getElementById('lowisko-pzw-zasady');
+
+// Wersja 21: zasady wybranego łowiska, których aplikacja nie sprawdza sama
+// (np. zakaz łowienia nocą albo z łodzi) – pokazujemy je pod listą jako tekst.
+function pokazZasadyLowiskaPZW(l) {
+  listaZasadLowiska.innerHTML = '';
+  const linie = l ? [...(l.uwagi || [])] : [];
+  if (l && l.gorska) linie.unshift('Woda górska (kraina pstrąga i lipienia): tylko mucha i spinning, haki bez zadziorów.');
+  if (l && l.noKill && !linie.some((t) => /no kill/i.test(t))) linie.unshift('No kill – zakaz zabierania ryb.');
+  for (const t of linie) {
+    const li = document.createElement('li');
+    li.textContent = t;
+    listaZasadLowiska.append(li);
+  }
+  listaZasadLowiska.hidden = linie.length === 0;
+} // typ z okregi-pzw.js -> typ wody łowiska
 
 for (const [klucz, okreg] of Object.entries(OKREGI_PZW)) {
   const opcja = document.createElement('option');
@@ -305,6 +368,7 @@ function ustawPolaPZW(l) {
   poleOkregLowiska.value = (l && l.okregPZW) || (OKREGI_PZW[domyslnyOkreg] ? domyslnyOkreg : Object.keys(OKREGI_PZW)[0]);
   odswiezListeLowiskPZW();
   poleLowiskoPZW.value = (l && l.lowiskoPZW) || '';
+  pokazZasadyLowiskaPZW(znajdzLowiskoPZW(poleLowiskoPZW.value, poleOkregLowiska.value));
   pokazPolaRodzaju();
 }
 
@@ -315,7 +379,10 @@ function danePZWZFormularza() {
 }
 
 poleRodzajLowiska.addEventListener('change', pokazPolaRodzaju);
-poleOkregLowiska.addEventListener('change', odswiezListeLowiskPZW);
+poleOkregLowiska.addEventListener('change', () => {
+  odswiezListeLowiskPZW();
+  pokazZasadyLowiskaPZW(null);
+});
 
 // Wybór łowiska z listy wpisuje nazwę (np. „Paprocany 013”) i typ wody.
 // Nazwę można potem zmienić – liczy się wybór z listy, nie nazwa.
@@ -330,8 +397,9 @@ poleLowiskoPZW.addEventListener('change', () => {
     usunWybranyPunkt(); // mapa.js
   }
   gpsWpisanyZListy = '';
+  pokazZasadyLowiskaPZW(l);
   if (!l) return;
-  poleLowiskoNazwa.value = l.nr === 'IX' ? l.nazwa : `${l.nazwa} ${l.nr}`;   // lowiska.js
+  poleLowiskoNazwa.value = l.nr === 'IX' || l.bezNumeru ? l.nazwa : `${l.nazwa} ${l.nr}`;   // lowiska.js
   if (TYP_Z_REGULAMINU[l.typ]) poleLowiskoTyp.value = TYP_Z_REGULAMINU[l.typ];
 
   // Wersja 20: położenie łowiska z danych (OpenStreetMap). Wpisujemy je w pole GPS
