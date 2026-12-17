@@ -14,7 +14,7 @@
 // Przeglądarka zauważy zmianę w sw.js, pobierze nowe pliki i usunie stare.
 // =====================================================================
 
-const WERSJA = 'v18'; // v18: okręgi Bielsko-Biała i Częstochowa
+const WERSJA = 'v19'; // v19: Okręg Opole (wykaz wód)
 
 // importScripts wczytuje inny plik .js do Service Workera. Bierzemy z niego
 // listę zdjęć atlasu (ZDJECIA_ATLASU), żeby nie przepisywać tu 56 nazw plików.

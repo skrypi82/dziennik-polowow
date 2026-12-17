@@ -101,6 +101,13 @@ function zasadyOkreguDlaGatunku(g, idLowiskaPZW, kluczOkregu, typWody) {
   wynik.noKill = !!(lowisko && lowisko.noKill);
   // Wersja 21: na tym łowisku nie wolno zabierać tego gatunku (np. amur na Tresnej).
   wynik.bezZabierania = !!(lowisko && (lowisko.bezZabierania || []).includes(g.nazwa));
+  wynik.bezZabieraniaGdzie = lowisko ? `Na łowisku ${nazwaLowiskaPZW(lowisko)}` : '';
+  // Wersja 22: zakaz zabierania w całym okręgu (np. lipień i pstrąg potokowy w Opolu).
+  if (!wynik.bezZabierania && !(lowisko && lowisko.zastepujeOgolne) && (okreg.bezZabierania || []).includes(g.nazwa)) {
+    wynik.bezZabierania = true;
+    wynik.bezZabieraniaGdzie = `W całym okręgu (${okreg.krotko})`;
+    wynik.bezZabieraniaOkreg = true;
+  }
   return wynik;
 }
 
@@ -164,7 +171,7 @@ function ostrzezeniaOkregu(g, dane, zasady, kontekst) {
 
   // --- Zakaz zabierania tego gatunku na łowisku (wersja 21) ---
   if (zasady.bezZabierania && !wypuszczona) {
-    wynik.push({ rodzaj: 'uwaga', tekst: `Na łowisku ${nazwaLowiskaPZW(zasady.lowisko)} nie wolno zabierać gatunku ${g.nazwa.toLowerCase()} – rybę trzeba wypuścić.` });
+    wynik.push({ rodzaj: 'uwaga', tekst: `${zasady.bezZabieraniaGdzie} nie wolno zabierać gatunku ${g.nazwa.toLowerCase()} – rybę trzeba wypuścić.` });
   }
 
   // --- Spinning na zbiorniku 1.01–30.04: bez zabierania ryb ---
@@ -188,6 +195,8 @@ function ostrzezeniaOkregu(g, dane, zasady, kontekst) {
   if (!wypuszczona) {
     const nazwyDzis = kontekst.nazwyDzis || [];
     for (const l of zasady.limity) {
+      // odCm (wersja 22): limit liczy tylko ryby od tej długości (np. leszcz od 35 cm w Opolu).
+      if (l.odCm && dane.dlugoscCm != null && dane.dlugoscCm < l.odCm) continue;
       const juz = nazwyDzis.filter((n) => l.gatunki.includes(n)).length;
       if (juz + 1 > l.szt) {
         wynik.push({ rodzaj: 'uwaga', tekst: `${g.nazwa}: dobowy limit to ${l.szt} szt.${opisGrupy(l.gatunki)} – ${l.gdzie}. ` +
@@ -195,7 +204,9 @@ function ostrzezeniaOkregu(g, dane, zasady, kontekst) {
       }
     }
     const okreg = zasady.okreg;
-    const lacznyDziala = okreg.limitLaczny && !(zasady.lowisko && zasady.lowisko.zastepujeOgolne) && wLimitachOkregu(okreg, g.nazwa);
+    // Ryba poniżej progu odCm (np. leszcz < 35 cm w Opolu) nie wlicza się do żadnego limitu.
+    const ponizejProgu = dane.dlugoscCm != null && okreg.limity.some((l) => l.odCm && l.gatunki.includes(g.nazwa) && dane.dlugoscCm < l.odCm);
+    const lacznyDziala = okreg.limitLaczny && !ponizejProgu && !(zasady.lowisko && zasady.lowisko.zastepujeOgolne) && wLimitachOkregu(okreg, g.nazwa);
     if (lacznyDziala) {
       const juz = nazwyDzis.filter((n) => wLimitachOkregu(okreg, n)).length;
       if (juz + 1 > okreg.limitLaczny) {
@@ -216,7 +227,8 @@ function opisZasadOkregu(g) {
   if (z.wymiar) czesci.push(`wymiar ${z.wymiar.cm} cm`);
   if (z.gorny) czesci.push(`powyżej ${z.gorny.cm} cm chroniony${z.gorny.warunkowy ? ' (zbiorniki powyżej 20 ha)' : ''}`);
   if (z.okresy.length) czesci.push(`okres ochronny ${z.okresy.map(opisOkresu).join(' i ')}`);
-  for (const l of z.limity) czesci.push(`limit ${l.szt} szt./dobę${opisGrupy(l.gatunki)}`);
+  for (const l of z.limity) czesci.push(`limit ${l.szt} szt./dobę${opisGrupy(l.gatunki)}${l.odCm ? ` (ryby od ${l.odCm} cm)` : ''}`);
+  if (z.bezZabieraniaOkreg) czesci.unshift('zakaz zabierania w całym okręgu');
   linie.push(czesci.length ? czesci.join('; ') + (z.uwaga ? ` (${z.uwaga})` : '') : 'brak dodatkowych zasad w warunkach ogólnych');
 
   // Łowiska, które mają dla tego gatunku coś innego.
@@ -227,7 +239,7 @@ function opisZasadOkregu(g) {
     const wl = l.gatunki && l.gatunki[g.nazwa];
     if (wl && wl.wymiar != null && (!z.wymiar || wl.wymiar !== z.wymiar.cm || l.zastepujeOgolne)) opis.push(`${wl.wymiar} cm`);
     if (zl.gorny && zl.gorny.gdzie !== okreg.krotko && !zl.gorny.warunkowy) opis.push(`powyżej ${zl.gorny.cm} cm chroniony`);
-    if (zl.bezZabierania) opis.push('zakaz zabierania');
+    if ((l.bezZabierania || []).includes(g.nazwa)) opis.push('zakaz zabierania');
     for (const p of zl.przedzialy) opis.push(`${p.od}–${p.do} cm chroniony`);
     for (const o of zl.okresy.filter((o) => o.gdzie !== okreg.krotko)) opis.push(`okres ${opisOkresu(o)}`);
     for (const lim of zl.limity.filter((x) => x.gdzie !== okreg.krotko)) opis.push(`limit ${lim.szt} szt.${opisGrupy(lim.gatunki)}`);
@@ -326,8 +338,11 @@ const listaZasadLowiska = document.getElementById('lowisko-pzw-zasady');
 function pokazZasadyLowiskaPZW(l) {
   listaZasadLowiska.innerHTML = '';
   const linie = l ? [...(l.uwagi || [])] : [];
-  if (l && l.gorska) linie.unshift('Woda górska (kraina pstrąga i lipienia): tylko mucha i spinning, haki bez zadziorów.');
+  if (l && l.gorska) linie.unshift('Woda krainy pstrąga i lipienia: tylko mucha i spinning.');
   if (l && l.noKill && !linie.some((t) => /no kill/i.test(t))) linie.unshift('No kill – zakaz zabierania ryb.');
+  if (l && l.bezZabierania && !linie.some((t) => /zakaz zabierania/i.test(t))) {
+    linie.unshift(`Zakaz zabierania: ${l.bezZabierania.join(', ').toLowerCase()}.`);
+  }
   for (const t of linie) {
     const li = document.createElement('li');
     li.textContent = t;
