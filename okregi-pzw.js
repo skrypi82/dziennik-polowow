@@ -1,5 +1,5 @@
 // =====================================================================
-// okregi-pzw.js – regulaminy okręgów PZW (wersja 18, w21: + Bielsko-Biała, Częstochowa, w22: + Opole)
+// okregi-pzw.js – regulaminy okręgów PZW (wersja 18, w21: + Bielsko-Biała, Częstochowa, w22: + Opole, w23: + Kraków)
 // =====================================================================
 // Same dane, bez logiki (logika jest w okregi.js). Na razie jeden okręg:
 // Katowice. Kolejne okręgi dopisuje się jako następne pozycje w OKREGI_PZW.
@@ -54,6 +54,35 @@ function wodaGorska(lowisko) {
 // całkowitego zakazu jesienią i w styczniu (np. Okręg Opole – wersja 22).
 function tylkoSpinningIMucha(lowisko) {
   return wodaGorska({ ...lowisko, zakazSezonowy: false });
+}
+
+// ----- Okręg Kraków (wersja 23) -----
+// Okresy „jesień + styczeń” na części wód górskich: 1.01–31.01 i 1.09–31.12.
+const JESIEN_I_STYCZEN = [{ od: '01-01', do: '01-31' }, { od: '09-01', do: '12-31' }];
+const WSZYSTKIE_METODY = ['splawik', 'feeder', 'karpiowanie', 'spinning'];
+
+// Woda górska Okręgu Kraków. opcje:
+//   przynety: 'sztuczne' (tylko spinning i mucha) | 'roslinne' (sztuczne i roślinne) | 'naturalne' | 'mucha' (tylko mucha)
+//   zakazJesien: true – całkowity zakaz 1.01–31.01 i 1.09–31.12 (§ 8 ust. 4 pkt 1e)
+//   spinningJesien: true – zakaz spinningu 1.01–31.01 i 1.09–31.12 (§ 8 ust. 4 pkt 2)
+function gorskaKrakow(lowisko, opcje) {
+  const zakazy = [];
+  const metodyZakazane = opcje.przynety === 'mucha' ? WSZYSTKIE_METODY
+    : opcje.przynety === 'sztuczne' ? ['splawik', 'feeder', 'karpiowanie'] : [];
+  const tekst = opcje.przynety === 'mucha' ? 'dozwolona tylko sztuczna mucha' : 'dozwolone tylko przynęty sztuczne (spinning, mucha)';
+  for (const metoda of metodyZakazane) zakazy.push({ gatunki: null, metoda, od: '01-01', do: '12-31', tekst });
+  for (const o of JESIEN_I_STYCZEN) {
+    if (opcje.zakazJesien) for (const metoda of WSZYSTKIE_METODY) zakazy.push({ gatunki: null, metoda, ...o, tekst: 'zakaz wędkowania na tym odcinku' });
+    else if (opcje.spinningJesien) zakazy.push({ gatunki: null, metoda: 'spinning', ...o, tekst: 'zakaz spinningu na tym odcinku' });
+  }
+  const uwagi = [opcje.przynety === 'mucha' ? 'Woda górska: tylko sztuczna mucha.'
+    : opcje.przynety === 'sztuczne' ? 'Woda górska: tylko przynęty sztuczne.'
+    : opcje.przynety === 'roslinne' ? 'Woda górska: przynęty sztuczne i roślinne (bez zwierzęcych).' : 'Woda górska: przynęty naturalne i sztuczne.',
+    'Haki bez zadziorów, jedna wędka, zakaz łowienia z mostów i nocą.'];
+  if (opcje.zakazJesien) uwagi.push('Zakaz wędkowania 1.01–31.01 i 1.09–31.12.');
+  if (opcje.spinningJesien) uwagi.push('Zakaz spinningu 1.01–31.01 i 1.09–31.12.');
+  return { ...lowisko, typ: 'rzeka', zakazy: [...zakazy, ...(lowisko.zakazy || [])],
+    uwagi: [...uwagi, ...(lowisko.uwagi || []), ...(opcje.uwagi || [])] };
 }
 
 const OKREGI_PZW = {
@@ -768,6 +797,142 @@ const OKREGI_PZW = {
       { nr: '0.133', nazwa: "Kosorowice II - wyrobisko", typ: 'zbiornik' },
       { nr: '0.135', nazwa: "Kanał Hutniczy", noKill: true },
       { nr: '0.136', nazwa: "Wędrynia – staw 2", typ: 'staw', noKill: true, bezZabierania: ["Amur biały"] },
+    ],
+  },
+  // ===================================================================
+  // Okręg PZW Kraków (wersja 23)
+  // ===================================================================
+  // Źródło: „Podstawowe warunki dokonywania amatorskiego połowu ryb … Okręg PZW Kraków
+  // w roku 2026” z załącznikami 1–4 (wykaz wód) – PDF przysłany przez Przemka 17.12.2026.
+  // Ten sam symbol (np. W3) ma kilka wód, dlatego każde łowisko ma własne id.
+  // Łowiska bez położenia GPS.
+  krakow: {
+    nazwa: 'Okręg PZW Kraków',
+    krotko: 'Okręg Kraków',
+    zrodlo: 'Podstawowe warunki amatorskiego połowu ryb Okręgu PZW Kraków w 2026 r. z wykazem wód',
+    stan: '17 grudnia 2026',
+    gatunki: {
+      'Boleń':            { wymiar: 50, okresy: [{ od: '01-01', do: '04-30' }] },
+      'Troć jeziorowa':   { wymiar: 50, okresy: [{ od: '09-01', do: '01-31' }] },
+      'Brzana':           { wymiar: 40, okresy: [{ od: '01-01', do: '06-30' }] },
+      'Certa':            { wymiar: 30, okresy: [{ od: '01-01', do: '06-30' }] },
+      'Lin':              { wymiar: 30 },
+      'Głowacica':        { wymiar: 70, okresy: [{ od: '03-01', do: '05-31' }] },
+      'Jaź':              { wymiar: 25, gorny: 55 },
+      'Kleń':             { wymiar: 25, gorny: 55 },
+      'Jelec':            { wymiar: 15 },
+      'Wzdręga':          { wymiar: 15 },
+      'Karp':             { wymiar: 30, gorny: 60 },
+      'Łosoś':            { wymiar: 35, okresy: [{ od: '10-01', do: '12-31' }], uwaga: 'poza okresem ochronnym zakaz połowu od czwartku do niedzieli' },
+      'Troć wędrowna':    { wymiar: 35, okresy: [{ od: '10-01', do: '12-31' }], uwaga: 'poza okresem ochronnym zakaz połowu od czwartku do niedzieli' },
+      'Sieja':            { wymiar: 35, okresy: [{ od: '10-15', do: '12-31' }] },
+      'Miętus':           { wymiar: 25, okresy: [{ od: '12-01', do: '02-29' }] },
+      'Rozpiór':          { wymiar: 25 },
+      'Świnka':           { wymiar: 25, okresy: [{ od: '01-01', do: '05-15' }] },
+      'Okoń':             { wymiar: 20, gorny: 40 },
+      'Sandacz':          { wymiar: 60, gorny: 80, okresy: [{ od: '01-01', do: '05-31' }] },
+      'Sielawa':          { wymiar: 18, okresy: [{ od: '10-15', do: '12-31' }] },
+      'Sum':              { wymiar: 70, okresy: [{ od: '01-01', do: '05-31' }] },
+      'Szczupak':         { wymiar: 60, gorny: 90, okresy: [{ od: '01-01', do: '04-30' }] },
+      'Węgorz':           { wymiar: 60, okresy: [{ od: '12-01', do: '03-31' }] },
+      'Pstrąg potokowy':  { wymiar: 30, okresy: [{ od: '09-01', do: '01-31' }] },
+      'Lipień':           { okresy: [{ od: '03-01', do: '05-31' }] },
+    },
+    bezZabierania: ['Lipień', 'Pstrąg potokowy', 'Karaś pospolity'],
+    limity: [
+      { gatunki: ['Brzana', 'Certa', 'Świnka'], szt: 2 },
+      { gatunki: ['Karp', 'Lin'], szt: 2 },
+      { gatunki: ['Kleń', 'Jaź'], szt: 5 },
+      { gatunki: ['Leszcz'], szt: 5, odCm: 30 },
+      { gatunki: ['Sandacz'], szt: 1 },
+      { gatunki: ['Sieja'], szt: 1 },
+      { gatunki: ['Szczupak', 'Boleń', 'Troć wędrowna', 'Troć jeziorowa', 'Łosoś'], szt: 2 },
+      { gatunki: ['Sum'], szt: 2 },
+      { gatunki: ['Pstrąg tęczowy', 'Troć wędrowna', 'Troć jeziorowa', 'Łosoś', 'Głowacica', 'Sieja', 'Sielawa'], szt: 2 },
+      { gatunki: ['Węgorz'], szt: 2 },
+    ],
+    limitLaczny: null,
+    spinningBezZabierania: null,
+    uwagiOgolne: [
+      'Całkowity zakaz zabierania lipienia, pstrąga potokowego i karasia pospolitego (wyjątek: pstrąg potokowy na Szreniawie od ul. Kolejowej w Januszowicach do młyna w Niedźwiedziu – 1 szt. dziennie, 3 w miesiącu).',
+      'Po wykorzystaniu jakiegokolwiek limitu nie wolno dalej łowić. Inne gatunki (i leszcz do 30 cm) – łącznie do 5 kg na dobę.',
+      'Limit roczny: ryby łososiowate, karp, lin, sieja, szczupak i sandacz – łącznie 30 szt. (aplikacja liczy tylko dobę).',
+      'Łosoś i troć: poza okresem ochronnym zakaz połowu od czwartku do niedzieli.',
+      'Wody nizinne (rzeki i stojące): żywa i martwa rybka zabronione 1.01–30.04, później tylko na haczyk z jednym ostrzem. Na wodach stojących zakaz łowienia z wysp.',
+      'Z łodzi: zakaz spinningu i żywca 1.01–30.04, zakaz nocą; trolling tylko na Wiśle od Skawy do Raby (składka „Pełna”).',
+      'Wody górskie: haki bez zadziorów, jedna wędka, zakaz z mostów. Łowiska „złów i wypuść”: zakaz nocą i na rybkę.',
+      'Wody nie wymienione w wykazie nie są udostępnione do połowu.',
+    ],
+    lowiska: [
+      // ----- Załącznik nr 1 (składka „Niepełna 1”) -----
+      gorskaKrakow({ nr: 'WG 2', id: 'WG 2 Brodła', nazwa: 'Brodła (od źródeł do cofki zalewu „Skowronek”)' }, { przynety: 'roslinne', zakazJesien: true }),
+      gorskaKrakow({ nr: 'SG 1', id: 'SG 1 Cedron', nazwa: 'Cedron' }, { przynety: 'roslinne', zakazJesien: true }),
+      gorskaKrakow({ nr: 'DG 1', nazwa: 'Dłubnia (Wysocice – most kolejowy nad zalewem Zesławice)' }, { przynety: 'sztuczne', spinningJesien: true }),
+      { nr: 'D1', nazwa: 'Dłubnia z zalewem Zesławickim (do ujścia Baranówki)', typ: 'rzeka',
+        uwagi: ['Część lewego zbiornika zalewu (od nasypu kolejowego do tablic) wyłączona 1.04–30.06.', 'Zbiorniki nr 1 i 2 zalewu: bez łodzi i łódek zanętowych.'] },
+      { nr: 'W3', id: 'W3 Dłubnia', nazwa: 'Dłubnia (od ujścia Baranówki do ujścia)', typ: 'rzeka' },
+      { nr: 'W3', id: 'W3 Drwinia Długa', nazwa: 'Drwinia Długa', typ: 'rzeka' },
+      { nr: 'W3', id: 'W3 Drwinka', nazwa: 'Drwinka', typ: 'rzeka' },
+      gorskaKrakow({ nr: 'SG 1', id: 'SG 1 Głogoczówka', nazwa: 'Głogoczówka' }, { przynety: 'roslinne', zakazJesien: true }),
+      gorskaKrakow({ nr: 'SG 1', id: 'SG 1 Harbutówka', nazwa: 'Harbutówka' }, { przynety: 'roslinne', zakazJesien: true }),
+      gorskaKrakow({ nr: 'NRDG 1', id: 'NRDG 1 Krzeszówka', nazwa: 'Krzeszówka – złów i wypuść (ujście Dulówki – ul. Czycza)', noKill: true }, { przynety: 'sztuczne', spinningJesien: true }),
+      gorskaKrakow({ nr: 'RDG 1', id: 'RDG 1 Krzeszówka', nazwa: 'Krzeszówka (ul. Czycza – połączenie z Racławką)' }, { przynety: 'sztuczne', spinningJesien: true }),
+      { nr: 'W3', id: 'W3 Potok Kościelnicki', nazwa: 'Potok Kościelnicki', typ: 'rzeka' },
+      gorskaKrakow({ nr: 'WG 3', nazwa: 'Prądnik (Wielka Wieś – Witkowice i od jazu w Parku Białoprądnickim)' }, { przynety: 'sztuczne', zakazJesien: true,
+        uwagi: ['Zakaz jesienno-styczniowy dotyczy odcinka od trasy Wielka Wieś – Przybysławice do mostu Zielonki – Witkowice.'] }),
+      gorskaKrakow({ nr: 'NWG', nazwa: 'Prądnik – złów i wypuść (Witkowice – jaz w Parku Białoprądnickim)', noKill: true }, { przynety: 'sztuczne', spinningJesien: true }),
+      gorskaKrakow({ nr: 'WG 2', id: 'WG 2 Regulka', nazwa: 'Regulka (do stopnia w Okleśnej)' }, { przynety: 'roslinne', spinningJesien: true }),
+      { nr: 'W2', id: 'W2 Regulka', nazwa: 'Regulka (od stopnia w Okleśnej do ujścia)', typ: 'rzeka' },
+      gorskaKrakow({ nr: 'RDG 1', id: 'RDG 1 Rudawa', nazwa: 'Rudawa (Racławka/Krzeszówka – most kolejowy Zabierzów-Bolechowice)' }, { przynety: 'sztuczne', spinningJesien: true }),
+      { nr: 'W2', id: 'W2 Rudawa', nazwa: 'Rudawa (od jazu w Mydlnikach do ujścia)', typ: 'rzeka' },
+      gorskaKrakow({ nr: 'WG 2', id: 'WG 2 Rudno', nazwa: 'Rudno (od mostu Zalas – Brodła do ujścia)' }, { przynety: 'roslinne', zakazJesien: true }),
+      gorskaKrakow({ nr: 'WG 2', id: 'WG 2 Sanka', nazwa: 'Sanka (rezerwat „Dolina Mnikowska” – most Kraków – Liszki)' }, { przynety: 'roslinne', zakazJesien: true }),
+      { nr: 'W2', id: 'W2 Sanka', nazwa: 'Sanka (od mostu Kraków – Liszki do ujścia)', typ: 'rzeka' },
+      { nr: 'W3', id: 'W3 Serafa', nazwa: 'Serafa', typ: 'rzeka' },
+      gorskaKrakow({ nr: 'SG 1', id: 'SG 1 Skawinka', nazwa: 'Skawinka (Głogoczówka/Harbutówka – ujście Cedronu)' }, { przynety: 'roslinne' }),
+      { nr: 'S1', nazwa: 'Skawinka (od Cedronu do kanału Elektrociepłowni Skawina)', typ: 'rzeka' },
+      { nr: 'W2', id: 'W2 Skawinka', nazwa: 'Skawinka (od kanału Elektrociepłowni Skawina do ujścia)', typ: 'rzeka' },
+      { nr: 'W2', id: 'W2 Sosnówka', nazwa: 'Sosnówka', typ: 'rzeka' },
+      gorskaKrakow({ nr: 'RG 4', id: 'RG 4 Stradomka', nazwa: 'Stradomka' }, { przynety: 'sztuczne', spinningJesien: true }),
+      gorskaKrakow({ nr: 'SZG 1', id: 'SZG 1 Szreniawa', nazwa: 'Szreniawa (od źródeł do ujścia Ścieklca)' }, { przynety: 'sztuczne', zakazJesien: true,
+        uwagi: ['Od ul. Kolejowej w Januszowicach do młyna w Niedźwiedziu wolno zabrać 1 pstrąga potokowego dziennie (3 w miesiącu).'] }),
+      gorskaKrakow({ nr: 'SZG 1/N', nazwa: 'Szreniawa – złów i wypuść (młyn w Niedźwiedziu – jaz w Waganowicach)', noKill: true }, { przynety: 'sztuczne' }),
+      gorskaKrakow({ nr: 'SZG 2', id: 'SZG 2 Szreniawa 1', nazwa: 'Szreniawa (ujście Ścieklca – jaz w m. Szreniawa)' }, { przynety: 'naturalne' }),
+      gorskaKrakow({ nr: 'SZG 2', id: 'SZG 2 Szreniawa 2', nazwa: 'Szreniawa (jaz w m. Szreniawa – most w Stogniowicach)' }, { przynety: 'roslinne' }),
+      { nr: 'SZG 2', id: 'SZG 2 Szreniawa 3', nazwa: 'Szreniawa (od mostu w Stogniowicach do ujścia)', typ: 'rzeka' },
+      gorskaKrakow({ nr: 'SZG 1', id: 'SZG 1 Ścieklec', nazwa: 'Ścieklec' }, { przynety: 'sztuczne', zakazJesien: true }),
+      gorskaKrakow({ nr: 'WG 2', id: 'WG 2 Wilga', nazwa: 'Wilga (do mostu na ul. Kąpielowej)' }, { przynety: 'roslinne', zakazJesien: true }),
+      { nr: 'W2', id: 'W2 Wilga', nazwa: 'Wilga (od ul. Kąpielowej do ujścia)', typ: 'rzeka',
+        uwagi: ['Odcinek od jazu przy ul. Rydlówka do ujścia wyłączony 1.04–31.05.'] },
+      { nr: 'W2', id: 'W2 Wisła', nazwa: 'Wisła (ujście Skawy – stopień „Dąbie”), Podgórki Tynieckie dolny, Wiślisko pod Skałą, Kanał Łączany', typ: 'rzeka',
+        gatunki: { 'Sum': { gorny: 200 } },
+        uwagi: ['Sum chroniony powyżej 200 cm.', 'Wyłączone m.in. odcinki pod stopniami Łączany i Kościuszko (oznakowane).', 'Trolling tylko ze składką „Pełna”.'] },
+      { nr: 'NW 2', nazwa: 'Wisła (ujście Skawinki – stopień „Kościuszko”)', typ: 'rzeka', gatunki: { 'Sum': { gorny: 200 } }, uwagi: ['Sum chroniony powyżej 200 cm.'] },
+      { nr: 'NW 2/1', nazwa: 'Starorzecze Podgórki Tynieckie – zbiornik górny (złów i wypuść)', typ: 'zbiornik', noKill: true,
+        uwagi: ['Bez łodzi i łódek zanętowych.'] },
+      { nr: 'W3', id: 'W3 Wisła', nazwa: 'Wisła (stopień „Dąbie” – ujście Raby)', typ: 'rzeka', gatunki: { 'Sum': { gorny: 200 } },
+        uwagi: ['Sum chroniony powyżej 200 cm.', 'Wyłączone ok. 200 m pod stopniami „Dąbie” i „Przewóz” oraz część basenu Płaszów.'] },
+      { nr: 'BAG', nazwa: 'Zbiornik Bagry Wielkie', typ: 'zbiornik', uwagi: ['Zakaz na terenie Klubu Żeglarskiego Horn.', 'Można łowić z łodzi (bez silników spalinowych).'] },
+      { nr: 'BRZ', nazwa: 'Zbiorniki Brzegi nr 3', typ: 'zbiornik' },
+      { nr: 'BU', nazwa: 'Zalew Budzyński (brzeg wspólnoty wsi Budzyń)', typ: 'zbiornik' },
+      { nr: 'PRZ 1', nazwa: 'Zbiorniki Przylasku Rusieckiego nr 1, 12, 13, 14', typ: 'zbiornik',
+        uwagi: ['Zbiornik nr 1: od 15.05 do 15.09 zakaz w godz. 8–19.'] },
+      { nr: 'CZ', nazwa: 'Wiślisko Czernichów', typ: 'zbiornik' },
+      { nr: 'CH', nazwa: 'Zbiorniki Cholerzyn', typ: 'zbiornik' },
+
+      // ----- Załącznik nr 2 (składka „Niepełna 2” lub „Pełna”) -----
+      gorskaKrakow({ nr: 'NRG 4', nazwa: 'Raba – złów i wypuść, tylko mucha (Dobczyce – Gdów)', noKill: true, tylkoN2: true }, { przynety: 'mucha' }),
+      gorskaKrakow({ nr: 'RG 4', id: 'RG 4 Raba', nazwa: 'Raba – złów i wypuść (Gdów – ujście Stradomki)', noKill: true, tylkoN2: true }, { przynety: 'roslinne',
+        uwagi: ['Tylko haczyk z jednym ostrzem bez zadziora, przynęty sztuczne i roślinne.'] }),
+      gorskaKrakow({ nr: 'NRDG 1', id: 'NRDG 1 Rudawa', nazwa: 'Rudawa – złów i wypuść (most kolejowy Zabierzów – jaz w Szczyglicach)', noKill: true, tylkoN2: true }, { przynety: 'sztuczne', spinningJesien: true }),
+      gorskaKrakow({ nr: 'RDG 1', id: 'RDG 1 Rudawa 2', nazwa: 'Rudawa (jaz w Szczyglicach – jaz w Mydlnikach)', tylkoN2: true }, { przynety: 'sztuczne', spinningJesien: true }),
+      { nr: 'PRZ 2', id: 'PRZ 2', nazwa: 'Zbiorniki Przylasku Rusieckiego nr 2, 3, 7, 9', typ: 'zbiornik', tylkoN2: true },
+      { nr: 'KR', nazwa: 'Zalew Na Piaskach (dawniej Kryspinów)', typ: 'zbiornik', tylkoN2: true, uwagi: ['Można łowić z łodzi (bez silników spalinowych).'] },
+      { nr: 'PRZ 2', id: 'PRZ 2 nr 5', nazwa: 'Zbiornik Przylasku Rusieckiego nr 5 (złów i wypuść)', typ: 'zbiornik', noKill: true, tylkoN2: true,
+        uwagi: ['Tylko haczyk z jednym ostrzem bez zadziora.'] },
+      { nr: 'NBRZ', nazwa: 'Zbiornik Brzegi nr 2 (złów i wypuść)', typ: 'zbiornik', noKill: true, tylkoN2: true,
+        zakazy: ['splawik', 'feeder', 'karpiowanie'].map((metoda) => ({ gatunki: null, metoda, od: '01-01', do: '12-31', tekst: 'dozwolone tylko spinning, mucha i podlodowa' })),
+        uwagi: ['Tylko spinning, mucha i metoda podlodowa (błystka, mormyszka).', 'Zakaz nęcenia; haki bez zadziorów (przynęty powyżej 15 cm – do 2 kotwic bez zadziorów).'] },
     ],
   },
 };

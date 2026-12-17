@@ -340,6 +340,8 @@ function pokazZasadyLowiskaPZW(l) {
   const linie = l ? [...(l.uwagi || [])] : [];
   if (l && l.gorska) linie.unshift('Woda krainy pstrąga i lipienia: tylko mucha i spinning.');
   if (l && l.noKill && !linie.some((t) => /no kill/i.test(t))) linie.unshift('No kill – zakaz zabierania ryb.');
+  // tylkoN2 (wersja 23, Okręg Kraków): woda z załącznika nr 2 – potrzebna wyższa składka.
+  if (l && l.tylkoN2) linie.push('Tylko ze składką „Niepełna 2” albo „Pełna” (załącznik nr 2).');
   if (l && l.bezZabierania && !linie.some((t) => /zakaz zabierania/i.test(t))) {
     linie.unshift(`Zakaz zabierania: ${l.bezZabierania.join(', ').toLowerCase()}.`);
   }
