@@ -1521,3 +1521,42 @@ Ostrzeżenie o zakazie zabierania pojawi się jednak także tam.
 - łodzie (P, P1, zakaz 1.01–31.05), żywiec, długość przynęt spinningowych do 5 cm,
 - tarliska i obręby ochronne, łowienie tylko nocą na Białym Kościele,
 - nakaz zabierania suma i pstrąga tęczowego.
+
+## Wersja 25 – Okręg PZW Kielce
+
+### Co doszło
+- Okręg Kielce na liście okręgów. Źródło: Regulamin Amatorskiego Połowu Ryb Okręgu PZW w Kielcach
+  (uchwała Zarządu Okręgu nr 58 z 28.09.2026) z wykazem wód, plik PDF od Przemka.
+  - Wymiary dolne i górne, np. karp 40–70 cm, sandacz 55–80 cm, leszcz chroniony od 60 cm.
+    Okresy ochronne i limity w grupach (np. amur, karp, lin, pstrąg tęczowy, sieja, węgorz razem 4 szt., po 2 z gatunku).
+  - Zakaz zabierania certy, karasia pospolitego, lipienia, łososia, troci wędrownej i jesiotra w całym okręgu.
+  - 104 łowiska: 15 odcinków rzek nizinnych, 18 wód krainy pstrąga i lipienia, 31 zbiorników
+    obwodowych, 39 wód pozaobwodowych i starorzecze Smuga Umianowicka. 28 z nich to łowiska „złów i wypuść”. Wody nie mają numerów w regulaminie,
+    więc lista jest ułożona alfabetycznie. Łowiska są bez GPS.
+  - Własne limity zbiorników (Busko, Chorzewa, Jaśle, OZMO, Pińczów, Sędziszów, Skalbmierz,
+    Staszów, Wolica, Żurawniki i inne). Na Chańczy jest zakaz zabierania drapieżników.
+  - Amur ma wymiar 40–70 cm tylko na wodach pozaobwodowych. Na rzekach i zbiornikach obwodowych
+    nie ma wymiaru.
+
+### Zmiany w kodzie
+1. Nowe funkcje pomocnicze w okregi-pzw.js:
+   - `obwodKielce()` – zbiornik obwodowy, amur bez wymiaru;
+   - `pozaobwodKielce()` – woda pozaobwodowa;
+   - `gorskaKielce()` – woda górska: tylko spinning i mucha, zakaz spinningu od 1.09 do 31.01,
+     okoń bez górnego wymiaru, szczupak od 45 cm;
+   - `zakazMetod()` – skrót do zapisania zakazu kilku metod.
+2. okregi.js: łowisko może wyłączyć górny wymiar okręgu wpisem `gorny: null`. Przykład to okoń
+   na wodach górskich. Wcześniej wartość null była traktowana tak samo jak brak wpisu.
+3. sw.js: WERSJA 'v22'.
+
+### Czego aplikacja nie sprawdza (tylko opisuje)
+- limity wagowe (krąp, leszcz, płoć 5 kg) i limit uklei na rzekach,
+- limity roczne,
+- doba liczona od przybycia na łowisko (aplikacja liczy dzień kalendarzowy),
+- zakazy nocne, łodzie, żywiec i martwa rybka, przynęty powyżej 5 cm,
+- zakaz zabierania pstrąga potokowego złowionego na przynętę naturalną,
+- zakazy po zarybieniu,
+- wyłączone fragmenty zbiorników i tarliska.
+
+W dniach 1–14 lutego i 15–31 sierpnia pstrąga potokowego nie wolno zabierać. Aplikacja pokazuje
+to jako okres ochronny.

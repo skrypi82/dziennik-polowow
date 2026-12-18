@@ -1,5 +1,5 @@
 // =====================================================================
-// okregi.js – wybór okręgu PZW i jego zasady (wersja 18, rozszerzone w wersjach 21 i 24)
+// okregi.js – wybór okręgu PZW i jego zasady (wersja 18, rozszerzone w wersjach 21, 24 i 25)
 // =====================================================================
 // Dane regulaminów są w okregi-pzw.js. Tutaj jest:
 //   1. zapamiętanie wybranego okręgu (localStorage),
@@ -71,7 +71,11 @@ function zasadyOkreguDlaGatunku(g, idLowiskaPZW, kluczOkregu, typWody) {
   else if (ogolne.wymiar != null) wynik.wymiar = { cm: ogolne.wymiar, gdzie: okreg.krotko };
   // Górny wymiar: z łowiska, z ogólnych zasad (wersja 21) albo „tylko zbiorniki > 20 ha”.
   // warunkowy: true – nie wiemy, czy zbiornik ma ponad 20 ha, więc to tylko podpowiedź.
+  // gorny: null w łowisku (wersja 25) – na tym łowisku nie ma górnego wymiaru
+  // (np. okoń na wodach górskich Okręgu Kielce).
+  const bezGornego = zLowiska.gorny === null;
   if (zLowiska.gorny != null) wynik.gorny = { cm: zLowiska.gorny, gdzie: nazwaL };
+  else if (bezGornego) { /* brak górnego wymiaru */ }
   else if (ogolne.gorny != null) wynik.gorny = { cm: ogolne.gorny, gdzie: okreg.krotko };
   else if (ogolne.gornyZbiornik != null && !rzeka) {
     wynik.gorny = { cm: ogolne.gornyZbiornik, gdzie: `${okreg.krotko}, zbiorniki powyżej 20 ha`, warunkowy: true };
@@ -248,6 +252,7 @@ function opisZasadOkregu(g) {
     const wl = l.gatunki && l.gatunki[g.nazwa];
     if (wl && wl.wymiar != null && (!z.wymiar || wl.wymiar !== z.wymiar.cm || l.zastepujeOgolne)) opis.push(`${wl.wymiar} cm`);
     if (zl.gorny && zl.gorny.gdzie !== okreg.krotko && !zl.gorny.warunkowy) opis.push(`powyżej ${zl.gorny.cm} cm chroniony`);
+    if (wl && wl.gorny === null && z.gorny) opis.push('bez górnego wymiaru');
     if ((l.bezZabierania || []).includes(g.nazwa)) opis.push('zakaz zabierania');
     for (const p of zl.przedzialy) opis.push(`${p.od}–${p.do} cm chroniony`);
     for (const o of zl.okresy.filter((o) => o.gdzie !== okreg.krotko)) opis.push(`okres ${opisOkresu(o)}`);
