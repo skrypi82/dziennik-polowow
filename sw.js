@@ -14,7 +14,7 @@
 // Przeglądarka zauważy zmianę w sw.js, pobierze nowe pliki i usunie stare.
 // =====================================================================
 
-const WERSJA = 'v20'; // v20: Okręg Kraków
+const WERSJA = 'v21'; // v21: Okręg Wrocław (zasady 2027)
 
 // importScripts wczytuje inny plik .js do Service Workera. Bierzemy z niego
 // listę zdjęć atlasu (ZDJECIA_ATLASU), żeby nie przepisywać tu 56 nazw plików.

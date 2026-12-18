@@ -1,5 +1,5 @@
 // =====================================================================
-// okregi.js – wybór okręgu PZW i jego zasady (wersja 18, rozszerzone w wersji 21)
+// okregi.js – wybór okręgu PZW i jego zasady (wersja 18, rozszerzone w wersjach 21 i 24)
 // =====================================================================
 // Dane regulaminów są w okregi-pzw.js. Tutaj jest:
 //   1. zapamiętanie wybranego okręgu (localStorage),
@@ -64,6 +64,9 @@ function zasadyOkreguDlaGatunku(g, idLowiskaPZW, kluczOkregu, typWody) {
 
   const wynik = { okreg, lowisko, okresy: [], limity: [], zakazy: [], przedzialy: [], uwaga: ogolne.uwaga || null };
 
+  // bezWymiaru (wersja 24): na tym łowisku gatunek nie ma wymiaru okręgu (np. karp na zb. Mietków).
+  // Wymiar z przepisów ogólnopolskich nadal sprawdza atlas.js.
+  if (lowisko && (lowisko.bezWymiaru || []).includes(g.nazwa) && zLowiska.wymiar == null) ogolne = { ...ogolne, wymiar: null, gorny: null };
   if (zLowiska.wymiar != null) wynik.wymiar = { cm: zLowiska.wymiar, gdzie: nazwaL };
   else if (ogolne.wymiar != null) wynik.wymiar = { cm: ogolne.wymiar, gdzie: okreg.krotko };
   // Górny wymiar: z łowiska, z ogólnych zasad (wersja 21) albo „tylko zbiorniki > 20 ha”.
@@ -98,7 +101,8 @@ function zasadyOkreguDlaGatunku(g, idLowiskaPZW, kluczOkregu, typWody) {
   for (const z of (lowisko && lowisko.zakazy) || []) {
     if (!z.gatunki || z.gatunki.includes(g.nazwa)) wynik.zakazy.push({ ...z, gdzie: nazwaL });
   }
-  wynik.noKill = !!(lowisko && lowisko.noKill);
+  // noKillPoza (wersja 24): „złów i wypuść” z wyjątkiem tych gatunków (np. sum na I Stawie Jelczańskim).
+  wynik.noKill = !!(lowisko && lowisko.noKill && !(lowisko.noKillPoza || []).includes(g.nazwa));
   // Wersja 21: na tym łowisku nie wolno zabierać tego gatunku (np. amur na Tresnej).
   wynik.bezZabierania = !!(lowisko && (lowisko.bezZabierania || []).includes(g.nazwa));
   wynik.bezZabieraniaGdzie = lowisko ? `Na łowisku ${nazwaLowiskaPZW(lowisko)}` : '';
@@ -197,6 +201,8 @@ function ostrzezeniaOkregu(g, dane, zasady, kontekst) {
     for (const l of zasady.limity) {
       // odCm (wersja 22): limit liczy tylko ryby od tej długości (np. leszcz od 35 cm w Opolu).
       if (l.odCm && dane.dlugoscCm != null && dane.dlugoscCm < l.odCm) continue;
+      // okresy (wersja 24): limit działa tylko w tych dniach (np. karp 2 szt. latem, 1 szt. zimą).
+      if (l.okresy && md && !l.okresy.some((o) => dzienWOkresie(md, o.od, o.do))) continue;
       const juz = nazwyDzis.filter((n) => l.gatunki.includes(n)).length;
       if (juz + 1 > l.szt) {
         wynik.push({ rodzaj: 'uwaga', tekst: `${g.nazwa}: dobowy limit to ${l.szt} szt.${opisGrupy(l.gatunki)} – ${l.gdzie}. ` +
@@ -206,7 +212,9 @@ function ostrzezeniaOkregu(g, dane, zasady, kontekst) {
     const okreg = zasady.okreg;
     // Ryba poniżej progu odCm (np. leszcz < 35 cm w Opolu) nie wlicza się do żadnego limitu.
     const ponizejProgu = dane.dlugoscCm != null && okreg.limity.some((l) => l.odCm && l.gatunki.includes(g.nazwa) && dane.dlugoscCm < l.odCm);
-    const lacznyDziala = okreg.limitLaczny && !ponizejProgu && !(zasady.lowisko && zasady.lowisko.zastepujeOgolne) && wLimitachOkregu(okreg, g.nazwa);
+    // Gatunek bez limitu na tym łowisku (bezLimitu, np. amur w rzece – wersja 24) nie wlicza się do limitu łącznego.
+    const bezLimituTu = !!(zasady.lowisko && (zasady.lowisko.bezLimitu || []).includes(g.nazwa));
+    const lacznyDziala = okreg.limitLaczny && !ponizejProgu && !bezLimituTu && !(zasady.lowisko && zasady.lowisko.zastepujeOgolne) && wLimitachOkregu(okreg, g.nazwa);
     if (lacznyDziala) {
       const juz = nazwyDzis.filter((n) => wLimitachOkregu(okreg, n)).length;
       if (juz + 1 > okreg.limitLaczny) {
@@ -227,7 +235,8 @@ function opisZasadOkregu(g) {
   if (z.wymiar) czesci.push(`wymiar ${z.wymiar.cm} cm`);
   if (z.gorny) czesci.push(`powyżej ${z.gorny.cm} cm chroniony${z.gorny.warunkowy ? ' (zbiorniki powyżej 20 ha)' : ''}`);
   if (z.okresy.length) czesci.push(`okres ochronny ${z.okresy.map(opisOkresu).join(' i ')}`);
-  for (const l of z.limity) czesci.push(`limit ${l.szt} szt./dobę${opisGrupy(l.gatunki)}${l.odCm ? ` (ryby od ${l.odCm} cm)` : ''}`);
+  for (const l of z.limity) czesci.push(`limit ${l.szt} szt./dobę${opisGrupy(l.gatunki)}${l.odCm ? ` (ryby od ${l.odCm} cm)` : ''}` +
+    `${l.okresy ? ` (${l.okresy.map(opisOkresu).join(' i ')})` : ''}`);
   if (z.bezZabieraniaOkreg) czesci.unshift('zakaz zabierania w całym okręgu');
   linie.push(czesci.length ? czesci.join('; ') + (z.uwaga ? ` (${z.uwaga})` : '') : 'brak dodatkowych zasad w warunkach ogólnych');
 
@@ -244,10 +253,13 @@ function opisZasadOkregu(g) {
     for (const o of zl.okresy.filter((o) => o.gdzie !== okreg.krotko)) opis.push(`okres ${opisOkresu(o)}`);
     for (const lim of zl.limity.filter((x) => x.gdzie !== okreg.krotko)) opis.push(`limit ${lim.szt} szt.${opisGrupy(lim.gatunki)}`);
     if ((l.bezLimitu || []).includes(g.nazwa)) opis.push('bez limitu');
+    if ((l.bezWymiaru || []).includes(g.nazwa) && z.wymiar && !(wl && wl.wymiar != null)) opis.push('bez wymiaru okręgu');
+    if (l.noKill && (l.noKillPoza || []).includes(g.nazwa)) opis.push('wolno zabrać (wyjątek od „złów i wypuść”)');
     // Wody górskie mają te same zakazy dla wszystkich gatunków – nie powtarzamy ich
     // przy każdej rybie (są w „Najważniejszych zasadach” okręgu). Wersja 21.
     if (!l.gorska) for (const zk of zl.zakazy) opis.push(`${zk.tekst} ${opisOkresu(zk)}`);
-    if (opis.length) lowiska.push(`${nazwaLowiskaPZW(l)}: ${opis.join(', ')}`);
+    // Ten sam zakaz dla kilku metod daje kilka takich samych linijek – pokazujemy jedną (wersja 24).
+    if (opis.length) lowiska.push(`${nazwaLowiskaPZW(l)}: ${[...new Set(opis)].join(', ')}`);
   }
   return { tytul: okreg.krotko, ogolne: linie[0], lowiska };
 }
