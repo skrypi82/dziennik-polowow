@@ -1,5 +1,5 @@
 // =====================================================================
-// okregi-pzw.js – regulaminy okręgów PZW (wersja 18, w21: + Bielsko-Biała, Częstochowa, w22: + Opole, w23: + Kraków, w24: + Wrocław 2027, w25: + Kielce)
+// okregi-pzw.js – regulaminy okręgów PZW (wersja 18, w21: + Bielsko-Biała, Częstochowa, w22: + Opole, w23: + Kraków, w24: + Wrocław 2027, w25: + Kielce, w26: pełny wykaz wód Katowic)
 // =====================================================================
 // Same dane, bez logiki (logika jest w okregi.js). Na razie jeden okręg:
 // Katowice. Kolejne okręgi dopisuje się jako następne pozycje w OKREGI_PZW.
@@ -1415,3 +1415,330 @@ const OKREGI_PZW = {
     ],
   },
 };
+
+// =====================================================================
+// Wersja 26: pełny wykaz wód Okręgu Katowice (wody nizinne, wody górskie,
+// łowiska specjalne kół) – przepisany z opracowania „Atlas Wód PZW Katowice 2027”
+// przysłanego przez Przemka 25.12.2026. To NIE jest dokument PZW: z atlasu bierzemy
+// tylko numery, nazwy, powierzchnie i położenie. ZASADY (wymiary, limity, zakazy)
+// zostają z uchwały 40/2025 – wpisane wyżej w OKREGI_PZW.katowice.
+// Format wierszy (tablice zamiast obiektów, żeby plik był krótszy):
+//   nizinne:   [nr, nazwa, ha (lub null), położenie, typ]
+//   gorskie:   [nr, nazwa, odcinek, id (gdy numer się powtarza) lub null, zakaz wędkowania]
+//   specjalne: [nr, nazwa, gospodarz, regulamin]
+// =====================================================================
+const WYKAZ_KATOWICE = {
+  nizinne: [
+    ['001', 'Pogoria I', 60, 'Dąbrowa Górnicza', 'zbiornik'],
+    ['002', 'Pogoria III', 207, 'Dąbrowa Górnicza', 'zbiornik'],
+    ['003', 'Pławniowice', 244.2, 'Pławniowice', 'zbiornik'],
+    ['004', 'Przeczyce', 430.7, 'Przeczyce', 'zbiornik'],
+    ['005', 'Łąka', 320, 'Pszczyna-Łąka', 'zbiornik'],
+    ['006', 'Dzierżno', 128, 'Dzierżno', 'zbiornik'],
+    ['007', 'Odra I, III', 43.29, 'Bluszczów / polder Buków', 'zbiornik'],
+    ['008', 'Buków II', 87.65, 'Kamień, polder Buków', 'zbiornik'],
+    ['009', 'Dziećkowice', 712, 'Imielin', 'zbiornik'],
+    ['011', 'Sosina', 51, 'Jaworzno, trasa Szczakowa–Bukowno', 'zbiornik'],
+    ['012', 'Chechło k. Chrzanowa', 54, 'Trzebinia', 'zbiornik'],
+    ['013', 'Paprocany', 122.34, 'Tychy, Park Paprocany', 'zbiornik'],
+    ['014', 'Kozłowa Góra', 526.8, 'Wymysłów–Świerklaniec; cofka Brynicy do Niezdary', 'zbiornik'],
+    ['017', 'Pogoria z dopływami', null, 'od źródeł do ujścia do Czarnej Przemszy', 'rzeka'],
+    ['028', 'Przemsza z dopływami', null, 'od połączenia Białej i Czarnej Przemszy do ujścia do Wisły', 'rzeka'],
+    ['029', 'Wisła z dopływami', null, 'od ujścia Przemszy do ujścia Skawy; także Kanał Dwory i Jankowice', 'rzeka'],
+    ['030', 'Wisła z dopływami', null, 'od jazu km 35+888 poniżej Goczałkowic do ujścia Przemszy', 'rzeka'],
+    ['031', 'Pszczynka z dopływami', null, 'od źródeł do mostu świętego w Brzeźcach (przed zb. Łąka)', 'rzeka'],
+    ['032', 'Pszczynka z dopływami', null, 'poniżej zb. Łąka do ujścia do Wisły', 'rzeka'],
+    ['033', 'Odra z Kanałem Ulgi i dopływami', null, 'od granicy państwa w Chałupkach do ujścia Kanału Gliwickiego; bez Psiny', 'rzeka'],
+    ['034', 'Brynica z dopływami', null, 'od źródeł do Niezdary oraz poniżej Kozłowej Góry do ujścia do Czarnej Przemszy', 'rzeka'],
+    ['035', 'Czarna Przemsza z dopływami', null, 'od źródeł do zb. Przeczyce (opis granicy w wykazie)', 'rzeka'],
+    ['036', 'Czarna Przemsza z dopływami', null, 'od ujścia Pogorianki do połączenia z Białą Przemszą', 'rzeka'],
+    ['037', 'Kanał Gliwicki', null, 'od portu Gliwice do bram śluzy Dzierżno Duże', 'rzeka'],
+    ['038', 'Kłodnica z dopływami', null, 'od źródeł do górnego stopnia jazu przy ul. Piaskowej w Gliwicach', 'rzeka'],
+    ['039', 'Ruda z dopływami', null, 'od źródeł do osi mostu przy ul. Gliwickiej w Rybniku', 'rzeka'],
+    ['039a', 'Ruda', null, 'od osi mostu przy ul. Gliwickiej do granicy opisanej w wykazie w Rybniku', 'rzeka'],
+    ['040', 'Ruda z dopływami', null, 'od końca umocnień poniżej mostu ul. Stalowej (poniżej zb. Rybnik) do ujścia do Odry', 'rzeka'],
+    ['041', 'Drama z dopływami', null, 'poniżej zb. Dzierżno Małe do ujścia do Kanału Gliwickiego', 'rzeka'],
+    ['042', 'Bierawka z dopływami', null, 'od źródeł do ujścia do Odry', 'rzeka'],
+    ['043', 'Chechło z dopływami', null, 'od źródeł do zb. Chechło k. Trzebini i poniżej zbiornika do Wisły', 'rzeka'],
+    ['044', 'Potok Toszecki z dopływami', null, 'od źródeł do ujścia do zb. Pławniowice', 'rzeka'],
+    ['045', 'Potok Iłownica', null, 'od dróg Bielsko-Biała–Cieszyn (DK1/E75) do ujścia do Wisły', 'rzeka'],
+    ['046', 'Potok Wapienica', null, 'od mostu ul. Mazańcowickiej w Ligocie do ujścia do Iłownicy (nizinna)', 'rzeka'],
+    ['047', 'Biała', null, 'od mostu Czechowice-Dziedzice–Bestwina, ul. Krakowska, do ujścia do Wisły', 'rzeka'],
+    ['050', 'Kuźnica Warężyńska (Pogoria IV)', 459.7, 'Kuźnica Warężyńska k. Dąbrowy Górniczej', 'zbiornik'],
+    ['314', 'Biała Przemsza z dopływami', null, 'od ujścia Kozi Bród do ujścia do Przemszy', 'rzeka'],
+    ['668', 'Piotrówka z dopływami', null, 'od źródeł do granicy w Marklowicach Górnych i wzdłuż granicy RP', 'rzeka'],
+    ['669', 'Olza z dopływami', null, 'od granicy RP przy jazie nr 3 w Błogocicach do ujścia do Odry; tylko odcinki w Polsce', 'rzeka'],
+    ['101', 'Mitręga', 7.2, 'Łazy, ul. Wiejska', 'staw'],
+    ['103', 'Poręba II', 8.65, 'Zawiercie–Poręba', 'zbiornik'],
+    ['104', 'Ciągowice', 3.68, 'Ciągowice', 'staw'],
+    ['106', 'Rogoźnik II', 21.6, 'Rogoźnik, Park', 'zbiornik'],
+    ['109', 'Pogoria II', 24, 'Dąbrowa Górnicza', 'zbiornik'],
+    ['110', 'Rogoźnik I + kanał poniżej', 13, 'Rogoźnik, Park', 'zbiornik'],
+    ['204', 'Grobla, staw nr 45', 2.62, 'Nadleśnictwo Chrzanów', 'staw'],
+    ['206', 'Zbiornik Wolbromski wraz z P. Centara', 16.6, 'Wolbrom, Zabagnie', 'zbiornik'],
+    ['207', 'Pazurek', 0.35, 'Olkusz, Leśnictwo Pazurek', 'staw'],
+    ['215', 'Żarki II', 11.88, 'Nadleśnictwo Chrzanów, Leśnictwo Żarki', 'staw'],
+    ['219', 'Byczyna Makowiska', 4.3, 'Byczyna', 'staw'],
+    ['221', 'Ziajki', 7.9, 'Żarki k. Libiąża', 'staw'],
+    ['226', 'Walcownia', 1.27, 'Sławków, ul. Walcownia', 'staw'],
+    ['228', 'Trzykrotek', 0.83, 'Jaworzno, ul. Trzykrotek', 'staw'],
+    ['301', 'Hubertus III', 20.4, 'Mysłowice', 'staw'],
+    ['302', 'Hubertus II', 17.33, 'Katowice–Szopienice', 'staw'],
+    ['303', 'Morawa', 35, 'Katowice–Szopienice', 'zbiornik'],
+    ['304', 'Stawiki', 3.25, 'granica Katowic i Sosnowca', 'staw'],
+    ['307', 'Borki', 9, 'granica Katowic i Sosnowca', 'staw'],
+    ['308', 'Balaton', 9.7, 'Sosnowiec–Klimontów', 'staw'],
+    ['309', 'Przetok', 1.75, 'droga Czeladź–Bytom', 'staw'],
+    ['310', 'Rów Kalny', 0.85, 'Sosnowiec–Milowice, ul. Baczyńskiego', 'staw'],
+    ['312', 'Smug', 4.18, 'Sosnowiec–Kazimierz Górniczy', 'staw'],
+    ['315', 'Wygoda', 1.25, 'Sosnowiec–Niwka', 'staw'],
+    ['315A', 'Wygoda Mała', 0.6, 'Sosnowiec–Niwka', 'staw'],
+    ['316', 'Leśny', 4.58, 'Sosnowiec–Kazimierz Górniczy', 'staw'],
+    ['317', 'Hubertus I', 6.92, 'Katowice–Szopienice', 'staw'],
+    ['401', 'Upadowa', 2.21, 'Katowice–Giszowiec', 'staw'],
+    ['402', 'Maroko', 8.3, 'Katowice, os. Tysiąclecia', 'staw'],
+    ['403', 'Amelung', 1.97, 'Chorzów, ul. Żołnierzy Września', 'staw'],
+    ['404', 'Przystań', 7.5, 'WPKiW, Chorzów', 'staw'],
+    ['408', 'Kajakowy', 10.1, 'Katowice–Muchowiec, Katowicki Park Leśny', 'staw'],
+    ['409', 'Łąka', 14.5, 'Katowice–Muchowiec, Katowicki Park Leśny', 'staw'],
+    ['411', 'Barbara', 5.24, 'Katowice–Ochojec', 'staw'],
+    ['413', 'Janina', 1.73, 'Katowice–Giszowiec', 'staw'],
+    ['414', 'Matylda', 2.5, 'Świętochłowice, ul. Harcerska', 'staw'],
+    ['415', 'Skałka', 4.5, 'Świętochłowice, OSiR Skałka', 'staw'],
+    ['417', 'Żegnica', 1.42, 'Świętochłowice–Lipiny', 'staw'],
+    ['419', 'Zapadlisko', 10.43, 'Tychy–Czułów', 'staw'],
+    ['420', 'Karton', 3.99, 'Tychy–Czułów', 'staw'],
+    ['421', 'Ochotka', 1.64, 'Tychy–Czułów', 'staw'],
+    ['430', 'Ozdobny', 1, 'Katowice–Muchowiec, Katowicki Park Leśny', 'staw'],
+    ['431', 'Hutnik', 2.58, 'WPKiW, Chorzów', 'staw'],
+    ['501', 'Starorzecze Wisły', 0.52, 'Jawiszowice', 'zbiornik'],
+    ['505', 'Starorzecze Pszczynki', 0.34, 'Międzyrzecze', 'zbiornik'],
+    ['506', 'Starorzecza Wisły', 1.5, 'Jedlina, ul. Wałowa', 'zbiornik'],
+    ['513', 'Pacwowe I', 2.3, 'Chełm Śląski, ul. Kolberga', 'staw'],
+    ['514', 'Kasia', 1.62, 'Wyry', 'staw'],
+    ['516', 'Pacwowe II', 5.8, 'Chełm Śląski, ul. Kolberga', 'staw'],
+    ['519', 'Raj Wędkarza', 1.77, 'Łaziska Górne, ul. Górnicza', 'staw'],
+    ['520', 'Czarnuchowice', 1.31, 'Czarnuchowice, starorzecze Wisły', 'zbiornik'],
+    ['531', 'Starorzecze Wisły „Podkowa”', 1.1, 'za osiedlem Wola, trasa Jedlina–Wola', 'zbiornik'],
+    ['532', 'Stare Koryta Wisły', 1, 'granica Jedliny i Woli', 'zbiornik'],
+    ['535', 'Pacwowe III', 1.84, 'Chełm Śląski, ul. Kolberga', 'staw'],
+    ['545', 'Kaplyciok', 0.61, 'Łaziska Górne, ul. Lasoki', 'staw'],
+    ['550', 'Starorzecze Wisły w Bijasowicach', 1.69, 'Bijasowice', 'zbiornik'],
+    ['551', 'Starorzecze Wisły Brudkowe', 1.69, 'Czarnuchowice, ul. Dyrdy', 'zbiornik'],
+    ['601', 'Nieboczowy', 82.2, 'Nieboczowy, obok Odry', 'zbiornik'],
+    ['603', 'Siedlisko 1 i 2', 3.5, 'Siedliska, Kuźnia Raciborska', 'staw'],
+    ['604', 'Łęg', 9.56, 'Łęg, gm. Nędza', 'staw'],
+    ['606', 'Roszków Nowy', 25.47, 'Roszków, gm. Krzyżanowice', 'zbiornik'],
+    ['607', 'Roszków Bobrowy', 50, 'Krzyżanowice', 'zbiornik'],
+    ['608', 'Paruszowiec', 12.2, 'Rybnik–Paruszowiec', 'zbiornik'],
+    ['611', 'Wielopole', 2, 'Rybnik–Wielopole', 'staw'],
+    ['612', 'Pniowiec', 31, 'Rybnik–Chwałęcice', 'zbiornik'],
+    ['613', 'Gzel', 29, 'Rybnik–Chwałęcice', 'zbiornik'],
+    ['615', 'ERG', 4.64, 'Żory, przy zakładach ERG', 'staw'],
+    ['616', 'Odra II', 26.53, 'Gorzyce, rejon Olza–Odra', 'zbiornik'],
+    ['617', 'Papierok', 12.83, 'Rybnik–Kłokocin', 'zbiornik'],
+    ['619', 'Sudół', 10, 'Racibórz', 'zbiornik'],
+    ['622', 'Pod Torami–Kalny', 15, 'droga Krzyżanowice–Buków', 'zbiornik'],
+    ['623', 'Rogal–Brudny', 8.2, 'Krzyżanowice, przy zb. Horniok', 'zbiornik'],
+    ['625', 'Tama', 4.04, 'Czerwionka–Dębieńsko', 'staw'],
+    ['626', 'Rzędówka', 2.04, 'Rybnik–Kamień', 'staw'],
+    ['627', 'Roszków', 50, 'gm. Krzyżanowice', 'zbiornik'],
+    ['630', 'Sołtysek', 1.62, 'Kuźnia Raciborska, Leśnictwo Solarnia', 'staw'],
+    ['631', 'Zawalisko', 1, 'Rydułtowy, ul. Gajowa', 'staw'],
+    ['633', 'Olza I', 5.19, 'Olza', 'staw'],
+    ['635', 'Ostróg', 20.5, 'Racibórz, ul. Grzonki', 'zbiornik'],
+    ['636', 'Dziergowice', 21.08, 'gm. Bierawa, Dziergowice', 'zbiornik'],
+    ['638', 'Średni Bukowski', 2.19, 'Buków, ośrodek JAS-MOS', 'staw'],
+    ['640', 'Podkościele', 3.53, 'Rybnik–Jankowice', 'staw'],
+    ['641', 'Szachta', 1.13, 'Wodzisław Śląski', 'staw'],
+    ['642', 'Brzezie', 71.25, 'Polder Buków, Racibórz, ul. Sudecka', 'zbiornik'],
+    ['648', 'Śmieszek Duży', 9, 'Żory, ul. Rybna', 'zbiornik'],
+    ['655', 'Studzienna', 11, 'Racibórz', 'staw'],
+    ['656', 'Srebrniok', 17, 'Polder Buków, przy DK 936', 'zbiornik'],
+    ['657', 'Ostróg, staw nr 5', 4, 'Racibórz', 'staw'],
+    ['658', 'Odra IV', 2.04, 'Polder Buków', 'zbiornik'],
+    ['659', 'Odra V', 2.45, 'Polder Buków', 'zbiornik'],
+    ['660', 'Buków III', 15.45, 'Polder Buków', 'zbiornik'],
+    ['670', 'Buków I', 30.81, 'Polder, wieś Kamień k. Wodzisławia Śląskiego', 'zbiornik'],
+    ['701', 'Sośnica I', 15.06, 'Przyszowice, ul. Brzozowa', 'zbiornik'],
+    ['702', 'Łabędzi', 1, 'Gliwice, ul. Żeromskiego', 'staw'],
+    ['704', 'Kokotek', 5.07, 'Ruda Śląska', 'staw'],
+    ['705', 'Zandka', 2.1, 'Świętochłowice–Lipiny', 'staw'],
+    ['706', 'Ameryka', 1.04, 'Ruda Śląska, ul. Szyb Barbary', 'staw'],
+    ['707', 'Martyn', 5.85, 'Świętochłowice–Lipiny', 'staw'],
+    ['708', 'Szkopka', 1.8, 'Ruda Śląska, ul. Sobieskiego', 'staw'],
+    ['712', 'Słupsko', 35, 'Słupsko', 'zbiornik'],
+    ['713', 'Dzierżno Duże', 615, 'od dolnego stopnia jazu na Kłodnicy przy ul. Piaskowej do górnego przelewu jazu spustowego', 'zbiornik'],
+    ['714', 'Emil', 3.2, 'Gliwice, ul. Kujawska', 'staw'],
+    ['715', 'Bezchlebie', 16.8, 'Leśnictwo Bezchlebie', 'zbiornik'],
+    ['717', 'Stawy Halemba', 5.34, 'Osiedle Halemba II (Kiszka, Korytnik I, II, IV)', 'staw'],
+    ['718', 'Leśny', 22.78, 'Knurów–Oczków', 'zbiornik'],
+    ['719', 'Wojskowy', 0.45, 'Zabrze–Makoszowy', 'staw'],
+    ['720', 'Powstańców Śląskich', 0.36, 'Zabrze–Makoszowy', 'staw'],
+    ['721', 'Stanisław', 1.46, 'Gliwice, ul. Żeromskiego', 'staw'],
+    ['723', 'Stawy Makoszowskie–Wera', 0.9, 'Zabrze–Makoszowy', 'staw'],
+    ['725', 'Park Świerczewski', 1.11, 'Zabrze–Makoszowy', 'staw'],
+    ['726', 'Strzelnica', 2.5, 'Zabrze', 'staw'],
+    ['727', 'Staw nr 3', 13.6, 'Lasy Panewnickie', 'staw'],
+    ['728', 'Pławniowice Małe', 6.12, 'Pławniowice', 'staw'],
+    ['731', 'Słoneczny', 1.5, 'Sośnicowice', 'staw'],
+    ['732', 'Tadeusz', 5.18, 'Zabrze–Mikulczyce, ul. Tarnopolska', 'staw'],
+    ['733', 'Roman', 2.84, 'Zabrze–Mikulczyce, ul. Tarnopolska', 'staw'],
+    ['734', 'Bocianie Gniazdo', 9.3, 'Paniówki, gm. Gierałtowice', 'zbiornik'],
+    ['735', 'Płyty', 4.08, 'Zabrze–Makoszowy, ul. Wiosenna', 'staw'],
+    ['742', 'Madejski', 6.5, 'Zabrze–Mikulczyce, ul. Tarnogórska', 'staw'],
+    ['744', 'ZREMB', 0.95, 'Gliwice, ul. Daszyńskiego', 'staw'],
+    ['745', 'Pod Taśmami', 4, 'Gliwice–Sośnica, ul. Kujawska', 'staw'],
+    ['746', 'Bezchlebie–Czarny', 2.52, 'Czechowice–Bezchlebie', 'staw'],
+    ['802', 'Pod Topolami', 1.7, 'Bytom, ul. Strzelców Bytomskich', 'staw'],
+    ['804', 'Łąka', 6, 'granica Chorzowa–Maciejkowic i Bytomia', 'staw'],
+    ['805', 'Kolejarz', 2.5, 'granica Chorzowa–Maciejkowic i Bytomia', 'staw'],
+    ['806', 'Lipka', 0.39, 'Piekary Śląskie, ul. Bytomska', 'staw'],
+    ['807', 'Bytków', 0.94, 'Siemianowice–Michałkowice', 'staw'],
+    ['809', 'Grota I', 2.5, 'Bytom–Sucha Góra', 'staw'],
+    ['811', 'Potempa', 3.3, 'Nadleśnictwo Brynek', 'staw'],
+    ['814', 'Zandka', 2.2, 'Miasteczko Śląskie', 'staw'],
+    ['817', 'Żabie Doły', 2.4, 'Bytom–Rozbark', 'staw'],
+    ['821', 'Źródło', 1.13, 'Brzozowice–Kamień', 'staw'],
+    ['824', 'Branda', 7.6, 'Bytom–Północny', 'staw'],
+    ['831', 'Rzęsa', 1.42, 'Siemianowice Śląskie', 'staw'],
+    ['831A', 'Rzęsa 3', 1.62, 'Siemianowice Śląskie', 'staw'],
+  ],
+  gorskie: [
+    ['016', 'Iłownica', 'od źródeł do drogi Bielsko-Biała – Cieszyn (DK1/E75)', null, false],
+    ['018', 'Jasienica', 'od źródeł do ujścia do Iłownicy', null, false],
+    ['019', 'Bobrówka', 'od źródeł do ujścia do Olzy', null, false],
+    ['021', 'Biała z dopływami', 'od źródeł do mostu drogowego Czechowice-Dziedzice – Bestwina', null, false],
+    ['021', 'Krompark z dopływami', 'na całej długości', '021 Krompark', false],
+    ['021', 'Olszówka i Wilkówka', 'od źródeł do połączenia z Białą – wędkowanie zabronione', '021 Olszówka', true],
+    ['022', 'Puńcówka', 'od źródeł do ujścia do Olzy', null, false],
+    ['023', 'Biała Przemsza z dopływami', 'od źródeł do ujścia Kozi Bród', null, false],
+    ['023', 'Tarnówka', 'od źródeł do ujścia do Białej Przemszy', '023 Tarnówka', false],
+    ['024', 'Sztoła', 'od źródeł do cofki zbiornika w Bukownie i od jazu zbiornika do ujścia do Białej Przemszy', null, false],
+    ['027', 'Olza z dopływami', 'od źródeł do granicy m. Jasnowice i od granicy RP przy jazie nr 3 w Błogocicach do ujścia Bobrówki', null, false],
+    ['027', 'Lesznianka (Listnice)', 'od źródeł do granicy państwa w Lesznej Górnej', '027 Lesznianka', false],
+    ['041', 'Drama z dopływami (górska)', 'od źródeł do ujścia do zbiornika Dzierżno Małe', '041 górska', false],
+    ['048', 'Wapienica', 'od źródeł do mostu na ul. Mazańcowickiej w Ligocie', null, false],
+    ['668', 'Kaczor', 'od źródeł do ujścia do Piotrówki – wędkowanie zabronione', '668 Kaczor', true],
+  ],
+  specjalne: [
+    ['509', 'Łysina', 'Bieruń Stary', 'regulamin na stronie Okręgu: obowiązuje od 2026'],
+    ['801', 'Malek', 'Bytom', 'regulamin na stronie Okręgu: obowiązuje od 2023'],
+    ['803', 'Łan', 'Bytom', 'regulamin na stronie Okręgu: obowiązuje od 2023'],
+    ['816', 'Amendy', 'Bytom', 'regulamin na stronie Okręgu: obowiązuje od 2023'],
+    ['820', 'Pod Kasztanami', 'Bytom', 'regulamin na stronie Okręgu: obowiązuje od 2023'],
+    ['825', 'Syrenka', 'Bytom', 'regulamin na stronie Okręgu: obowiązuje od 2023'],
+    ['826', 'Barbara', 'Bytom', 'regulamin na stronie Okręgu: obowiązuje od 2025'],
+    ['827', 'Osiedle Miechowice', 'Bytom', 'regulamin na stronie Okręgu: obowiązuje od 2023'],
+    ['536', 'Port', 'Bieruń Nowy', 'wspólny regulamin Port/Goldman od 2024'],
+    ['538', 'Goldman', 'Bieruń Nowy', 'wspólny regulamin Port/Goldman od 2024'],
+    ['429', 'LIGA', 'Chorzów', 'regulamin na stronie Okręgu: obowiązuje od 2027'],
+    ['218', 'Groble', 'Chrzanów', 'regulamin na stronie Okręgu: obowiązuje od 2026'],
+    ['208', 'Kroczymiech', 'Chrzanów FABLOK', 'regulamin na stronie Okręgu: obowiązuje od 2026'],
+    ['716', 'Dzierżno II', 'Gliwice', 'regulamin na stronie Okręgu: obowiązuje od 2025'],
+    ['755', 'Toń', 'Gliwice', 'regulamin na stronie Okręgu: obowiązuje od 2026'],
+    ['112', 'Łosień', 'Arcelor Mittal', 'regulamin na stronie Okręgu: obowiązuje od 2026'],
+    ['517', 'Michalik', 'Imielin', 'regulamin licencyjny od 2024'],
+    ['406', 'Bolina II', 'Janów Wieczorek', 'regulamin na stronie Okręgu: obowiązuje od 2026'],
+    ['737', 'Moczury', 'Knurów', 'regulamin na stronie Okręgu: obowiązuje od 2027'],
+    ['738', 'Zacisze', 'Knurów', 'regulamin na stronie Okręgu: obowiązuje od 2027'],
+    ['542', 'Ziemowit', 'Lędziny', 'regulamin na stronie Okręgu: obowiązuje od 2026'],
+    ['231', 'Żarki', 'Libiąż', 'regulamin na stronie Okręgu: obowiązuje od 2026'],
+    ['113', 'Herkules', 'Łazy', 'regulamin na stronie Okręgu: obowiązuje od 2025'],
+    ['311', 'Kalety', 'Sosnowiec–Milowice (gospodarz wg wykazu)', 'regulamin od 2024; spinning w dni powszednie 2.11–31.12'],
+    ['213', 'Czerwony–Zielony', 'Olkusz Miasto', 'regulamin na stronie Okręgu: obowiązuje od 2026'],
+    ['216', 'Malinka', 'Olkusz Leśnik', 'regulamin na stronie Okręgu: obowiązuje od 2025'],
+    ['102', 'Poręba', 'Poręba', 'regulamin na stronie Okręgu: obowiązuje od 2023'],
+    ['739', 'Dzierżno–Pole I', 'Pyskowice', 'regulamin na stronie Okręgu: obowiązuje od 2026'],
+    ['503', 'Wisła Mała', 'Pszczyna', 'regulamin na stronie Okręgu: obowiązuje od 2025'],
+    ['548', 'Łącka Grobla', 'Pszczyna', 'regulamin na stronie Okręgu: obowiązuje od 2025'],
+    ['657', 'Ostróg, staw nr 5', 'Racibórz', 'łowisko specjalne NO KILL od 2026'],
+    ['819', 'Galman', 'Radzionków', 'regulamin na stronie Okręgu: obowiązuje od 2026'],
+    ['416', 'Zacisze', 'Świętochłowice', 'regulamin na stronie Okręgu: obowiązuje od 2026'],
+    ['504', 'Wesoła Fala', 'Wesoła', 'regulamin na stronie Okręgu: obowiązuje od 2026'],
+    ['654', 'Bażyna', 'Wodzisław Śląski', 'osobna strona koła / regulamin'],
+    ['736', 'Lin', 'Zabrze', 'regulamin na stronie Okręgu: obowiązuje od 2026'],
+    ['108', 'Dzibice', 'Zawiercie, SM', 'regulamin na stronie Okręgu: obowiązuje od 2024'],
+    ['115', 'Długi', 'Zawiercie, SM', 'regulamin na stronie Okręgu: obowiązuje od 2024'],
+    ['133', 'Staw CMC', 'Zawiercie, CMC', 'regulamin na stronie Okręgu: obowiązuje od 2024'],
+    ['643', 'Młyńszczok', 'Zebrzydowice', 'regulamin na stronie Okręgu: obowiązuje od 2026'],
+    ['605', 'Zamkowy', 'Zebrzydowice', 'regulamin na stronie Okręgu: obowiązuje od 2023'],
+    ['543', 'Staw Leśny', 'Międzyrzecze', 'regulamin na stronie Okręgu: obowiązuje od 2025'],
+    ['813', 'Zalew Pniowiec', 'Zamet, Tarnowskie Góry', 'regulamin na stronie Okręgu: obowiązuje od 2027'],
+    ['646', 'Mały Gzel', 'Niedobczyce', 'regulamin na stronie Okręgu: obowiązuje od 2024'],
+    ['671', 'Mały Gzel', 'Niedobczyce', 'regulamin na stronie Okręgu: obowiązuje od 2023'],
+    ['522', 'Rajsko', 'Fiat Auto Poland', 'regulamin na stronie Okręgu: obowiązuje od 2026'],
+    ['610', 'Buków', 'JAS-MOS', 'regulamin na stronie Okręgu: obowiązuje od 2025'],
+    ['639', 'Plaża', 'Zdrój-Jastrzębie', 'regulamin na stronie Okręgu: obowiązuje od 2026'],
+    ['740', 'Siódemka', 'KWK Śląsk', 'regulamin na stronie Okręgu: obowiązuje od 2026'],
+    ['224', 'Rzepka', 'Janina, Libiąż', 'wspólny regulamin kilku łowisk od 2026'],
+    ['229', 'Średni', 'Janina, Libiąż', 'wspólny regulamin kilku łowisk od 2026'],
+    ['232', 'Lasówka', 'Janina, Libiąż', 'wspólny regulamin kilku łowisk od 2026'],
+    ['235', 'Pusty', 'Janina, Libiąż', 'wspólny regulamin kilku łowisk od 2026'],
+    ['741', 'Staw 14-ka', 'KWK Halemba', 'regulamin na stronie Okręgu: obowiązuje od 2023'],
+    ['524', 'Grajdołek', 'Jeleń', 'regulamin na stronie Okręgu: obowiązuje od 2026'],
+    ['541', 'Olszyce', 'KWK Ziemowit', 'regulamin na stronie Okręgu: obowiązuje od 2025'],
+    ['808', 'Górnik', 'Siemianowice', 'regulamin na stronie Okręgu: obowiązuje od 2023'],
+    ['512', 'Jedliniok', 'Bojszowy', 'regulamin na stronie Okręgu: obowiązuje od 2024'],
+    ['202', 'Łęg', 'OSP Dąbrowa Narodowa', 'regulamin/uchwała od 2025'],
+    ['222', 'Zalewisko', 'OSP Dąbrowa Narodowa', 'zmiana nazwy i regulamin od 2025'],
+    ['230', 'Leśny Dwór', 'Bukowno', 'regulamin licencyjny od 2026'],
+    ['810', 'Gierzyna', 'Miasteczko Śląskie', 'regulamin na stronie Okręgu: obowiązuje od 2026'],
+    ['652', 'Trzeciok', 'Krzyżanowice', 'regulamin licencyjny od 2023'],
+    ['632', 'KR Olza', 'Olza', 'regulamin na stronie Okręgu: obowiązuje od 2025'],
+    ['609', 'Kościelniok', 'KWK Pniówek', 'regulamin na stronie Okręgu: obowiązuje od 2026'],
+    ['526', 'Pilok', 'Kobiór', 'wspólny regulamin Korzeniec od 2026'],
+    ['540', 'Zalew 1 i 2', 'Kobiór', 'wspólny regulamin Korzeniec od 2026'],
+    ['653', 'Gwaruś', 'Suszec', 'regulamin na stronie Okręgu: obowiązuje od 2026'],
+    ['427', 'Osadniki', 'KWK Murcki', 'regulamin na stronie Okręgu: obowiązuje od 2026'],
+    ['203', 'Sławków', 'Bolesław', 'regulamin licencyjny od 2026'],
+    ['211', 'Laski', 'Bolesław', 'regulamin na stronie Okręgu: obowiązuje od 2026'],
+    ['554', 'Długi', 'Brzeszcze', 'regulamin na stronie Okręgu: obowiązuje od 2026'],
+    ['555', 'Oczko', 'Brzeszcze', 'regulamin na stronie Okręgu: obowiązuje od 2026'],
+    ['614', 'Moczydła', 'KWK Chwałowice', 'regulamin na stronie Okręgu: obowiązuje od 2023'],
+    ['634', 'Sazan', 'Odra', 'regulamin na stronie Okręgu: obowiązuje od 2026'],
+  ],
+};
+
+// Dołącza wykaz do łowisk okręgu. Łowiska, które już są (mają własne zasady),
+// zostają bez zmian – dostają tylko grupę, powierzchnię i położenie. Nowe wody
+// dostają zasady ogólne okręgu (nie mają własnych wyjątków).
+// polacz – numery z wykazu, które w danych mają inny zapis, np. '315A' -> '315 A'.
+function dolaczWykaz(okreg, wykaz, polacz) {
+  const istniejace = (klucz) => okreg.lowiska.filter((l) => (l.id || l.nr) === klucz || l.nr === klucz);
+  const dodaj = (klucz, grupa, dane, nowe) => {
+    const stare = istniejace(klucz);
+    if (stare.length) {
+      for (const l of stare) {
+        if (!l.grupa) l.grupa = grupa;
+        // Przy rzekach z własnym opisem odcinka (np. „Odra (Kędzierzyn-Koźle – Rogi)”)
+        // nie dopisujemy położenia z wykazu, bo opisywałoby cały obwód, a nie ten odcinek.
+        for (const [k, v] of Object.entries(dane)) {
+          if (k === 'miejsce' && l.typ === 'rzeka') continue;
+          if (l[k] == null && v != null) l[k] = v;
+        }
+      }
+    } else {
+      okreg.lowiska.push({ ...nowe, ...dane, grupa, zWykazu: true });
+    }
+  };
+  for (const [nr, nazwa, ha, miejsce, typ] of wykaz.nizinne) {
+    dodaj(polacz[nr] || nr, 'nizinne', { ha, miejsce }, { nr, nazwa, typ });
+  }
+  for (const [nr, nazwa, odcinek, id, zakaz] of wykaz.gorskie) {
+    const nowe = { nr, nazwa, typ: 'rzeka' };
+    if (id) nowe.id = id;
+    if (zakaz) nowe.zakazy = WSZYSTKIE_METODY.map((metoda) => ({ gatunki: null, metoda, od: '01-01', do: '12-31', tekst: 'wędkowanie zabronione' }));
+    dodaj(id || nr, 'gorskie', { miejsce: odcinek }, nowe);
+  }
+  for (const [nr, nazwa, gospodarz, regulamin] of wykaz.specjalne) {
+    const klucz = polacz[nr] || nr;
+    // Łowisko z tym samym numerem już jest (np. 657 Ostróg) – oznaczamy je jako specjalne.
+    for (const l of istniejace(klucz)) { l.grupa = 'specjalne'; l.specjalne = { gospodarz, regulamin }; }
+    if (!istniejace(klucz).length) {
+      okreg.lowiska.push({ nr, nazwa, grupa: 'specjalne', specjalne: { gospodarz, regulamin }, zWykazu: true });
+    }
+  }
+}
+
+dolaczWykaz(OKREGI_PZW.katowice, WYKAZ_KATOWICE, { '315A': '315 A', '831A': '831' });

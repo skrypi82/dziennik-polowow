@@ -1,5 +1,5 @@
 // =====================================================================
-// okregi.js – wybór okręgu PZW i jego zasady (wersja 18, rozszerzone w wersjach 21, 24 i 25)
+// okregi.js – wybór okręgu PZW i jego zasady (wersja 18, rozszerzone w wersjach 21, 24, 25 i 26)
 // =====================================================================
 // Dane regulaminów są w okregi-pzw.js. Tutaj jest:
 //   1. zapamiętanie wybranego okręgu (localStorage),
@@ -362,6 +362,20 @@ function pokazZasadyLowiskaPZW(l) {
   if (l && l.bezZabierania && !linie.some((t) => /zakaz zabierania/i.test(t))) {
     linie.unshift(`Zakaz zabierania: ${l.bezZabierania.join(', ').toLowerCase()}.`);
   }
+  // Wersja 26: dane z pełnego wykazu wód (Okręg Katowice).
+  if (l && l.specjalne) {
+    linie.unshift(`Łowisko specjalne koła (${l.specjalne.gospodarz}) – obowiązuje osobny regulamin gospodarza, często też licencja. ` +
+      `Sprawdź go przed wędkowaniem (${l.specjalne.regulamin}).`);
+  }
+  if (l && (l.miejsce || l.ha)) {
+    const czesci = [l.miejsce, l.ha ? `${poPolsku(l.ha)} ha` : null].filter(Boolean);
+    linie.push(`Położenie: ${czesci.join(' · ')}.`);
+  }
+  if (l && l.zWykazu && !l.specjalne) {
+    if (l.zakazy && l.zakazy.length) linie.push('Wędkowanie zabronione (wg wykazu wód).');
+    else if (l.grupa === 'gorskie') linie.push('Woda krainy pstrąga i lipienia: haki bez zadziorów. Szczegółowych zasad wód górskich (uchwała 64/2026) aplikacja jeszcze nie ma – obowiązują zasady ogólne okręgu.');
+    else linie.push('Woda z pełnego wykazu – obowiązują zasady ogólne okręgu (bez własnych wyjątków w aplikacji).');
+  }
   for (const t of linie) {
     const li = document.createElement('li');
     li.textContent = t;
@@ -377,18 +391,32 @@ for (const [klucz, okreg] of Object.entries(OKREGI_PZW)) {
   poleOkregLowiska.append(opcja);
 }
 
+// Grupy na liście łowisk (wersja 26) – w tej kolejności.
+const GRUPY_LOWISK = [['nizinne', 'Wody nizinne'], ['gorskie', 'Wody górskie (kraina pstrąga i lipienia)'], ['specjalne', 'Łowiska specjalne kół']];
+
 // Lista łowisk wybranego okręgu, posortowana po numerze („numeric” – 9 przed 13).
 function odswiezListeLowiskPZW() {
   const okreg = OKREGI_PZW[poleOkregLowiska.value];
   poleLowiskoPZW.innerHTML = '<option value="">– inne wody okręgu (wpisz nazwę) –</option>';
   if (!okreg) return;
   const posortowane = [...okreg.lowiska].sort((a, b) => a.nr.localeCompare(b.nr, 'pl', { numeric: true }));
+  // Wersja 26: gdy okręg ma pełny wykaz (pole grupa), lista jest podzielona na grupy
+  // (<optgroup> – nagłówek w rozwijanej liście, którego nie da się wybrać).
+  const zGrupami = okreg.lowiska.some((l) => l.grupa);
+  const grupy = zGrupami ? GRUPY_LOWISK.map(([klucz, tytul]) => {
+    const g = document.createElement('optgroup');
+    g.label = tytul;
+    g.dataset.grupa = klucz;
+    return g;
+  }) : [];
   for (const l of posortowane) {
     const opcja = document.createElement('option');
     opcja.value = l.id || l.nr;
     opcja.textContent = nazwaLowiskaPZW(l);
-    poleLowiskoPZW.append(opcja);
+    if (zGrupami) (grupy.find((g) => g.dataset.grupa === (l.grupa || 'nizinne'))).append(opcja);
+    else poleLowiskoPZW.append(opcja);
   }
+  for (const g of grupy) if (g.children.length) poleLowiskoPZW.append(g);
 }
 
 function pokazPolaRodzaju() {

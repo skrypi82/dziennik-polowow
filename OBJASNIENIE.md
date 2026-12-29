@@ -1560,3 +1560,46 @@ Ostrzeżenie o zakazie zabierania pojawi się jednak także tam.
 
 W dniach 1–14 lutego i 15–31 sierpnia pstrąga potokowego nie wolno zabierać. Aplikacja pokazuje
 to jako okres ochronny.
+
+## Wersja 26 – pełny wykaz wód Okręgu Katowice
+
+### Co doszło
+- Lista łowisk Okręgu Katowice ma teraz wszystkie wody z wykazu, a nie tylko 67 wód z własnymi zasadami.
+  Jest podzielona na trzy grupy:
+  - **Wody nizinne** – 174 pozycje z wykazu (razem z łowiskiem 026 i wodami granicznymi, których w atlasie nie ma).
+  - **Wody górskie** – 15 odcinków (kraina pstrąga i lipienia).
+  - **Łowiska specjalne kół** – 75 łowisk z gospodarzem i datą regulaminu. Łowisko 201 Balaton pominięto,
+    bo zostało wykreślone z ewidencji.
+- W zielonej ramce pod listą widać:
+  - położenie i powierzchnię w hektarach,
+  - przy łowisku specjalnym przypomnienie o osobnym regulaminie i licencji gospodarza,
+  - przy nowej wodzie z wykazu informację, że obowiązują na niej zasady ogólne okręgu.
+- Kaczor i Olszówka z Wilkówką mają w wykazie zakaz wędkowania, więc aplikacja ostrzega o nim.
+
+### Skąd są dane
+Dane pochodzą z opracowania „Atlas Wód PZW Katowice 2027” od Przemka. To **nie jest** dokument PZW,
+dlatego wzięliśmy z niego tylko numery, nazwy, położenie i hektary. Wymiary, limity i zakazy zostały
+bez zmian, z uchwały 40/2025. Zmienią się dopiero po otrzymaniu oficjalnej uchwały 63/2026.
+
+### Zmiany w kodzie (krok po kroku)
+1. Na końcu okregi-pzw.js jest `WYKAZ_KATOWICE`, czyli trzy listy wierszy. Wiersze są tablicami,
+   a nie obiektami, żeby plik był krótszy.
+2. Funkcja `dolaczWykaz()` łączy wykaz z łowiskami okręgu:
+   - **łowisko, które już było** (np. 013 Paprocany), zostaje bez zmian. Dostaje tylko grupę, hektary
+     i położenie. Przy rzekach położenia nie dopisujemy, bo ich nazwy mają już własny opis odcinka;
+   - **nowa woda** trafia na koniec listy z polem `zWykazu: true`;
+   - numery zapisane inaczej łączy słownik: '315A' to nasze '315 A', a '831A' to nasze '831'.
+   Identyfikatory starych łowisk się nie zmieniły, więc łowiska zapisane w telefonie działają jak wcześniej.
+3. okregi.js:
+   - lista łowisk dzieli się na grupy znacznikiem `<optgroup>` (nagłówek grupy w rozwijanej liście),
+     ale tylko w okręgu, który ma pole `grupa`;
+   - pozostałe okręgi wyglądają jak dotąd.
+   - `pokazZasadyLowiskaPZW()` pokazuje nowe linijki: położenie, łowisko specjalne i zasady ogólne.
+4. index.html: poprawiony opis pod listą łowisk.
+5. sw.js: WERSJA 'v23'.
+
+### Czego jeszcze nie ma (planowane)
+- **Zasady na 2027 rok** (uchwała 63/2026, wody górskie 64/2026). Czekamy na oficjalny PDF.
+- **Szczegółowe zasady wód górskich.** Na razie obowiązują tam zasady ogólne i jest przypomnienie o hakach bez zadziorów.
+- **Regulaminy łowisk specjalnych.** Aplikacja tylko przypomina, że trzeba je sprawdzić.
+- **GPS nowych wód.** Położenie trzeba wskazać samemu, przyciskiem „Wybierz na mapie”.
