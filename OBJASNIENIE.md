@@ -1650,3 +1650,49 @@ Baza danych się nie zmieniła. Zapisane łowiska, wyprawy i połowy zostają ta
 ### Czego jeszcze nie ma (planowane, tylko na prośbę)
 - Wyszukiwanie wody po wpisaniu kawałka nazwy.
 - Wybór wody z wykazu w formularzu połowu bez wyprawy (tam są tylko zapisane łowiska).
+
+## Wersja 28 – Okręg Bielsko-Biała: brakujące wody
+
+Źródło: „Atlas Wód PZW Bielsko-Biała 2027” (opracowanie nieoficjalne, oparte na materiałach z 2026 r.).
+Dopisałem tylko wody i zakazy, które atlas podaje wprost. **Zasady ogólne okręgu się nie zmieniły.**
+
+### Co się zmieniło (gotowe)
+- **Nowe pozycje na liście łowisk Okręgu Bielsko-Biała** (było 7, jest 29):
+  - SO-1: Koszarawa, Ujsoła, Janoszka, Żabnica, Leśnianka, potok Cicha;
+  - SO-2: Łękawka i Kocierzanka (dopływy Tresnej);
+  - SO-4: potok Wielka Puszcza;
+  - SO-5: Soła od zapory w Czańcu do Łęk (górska) i od Łęk do Wisły (nizinna);
+  - SK-1: Skawa do Stryszawki, Stryszawka, Skawica, Bystrzanka;
+  - SK-3: Skawa od Ponikiewki do Wisły, Ponikiewka, Choczeńka.
+- **Wody z zakazem wędkowania** (aplikacja ostrzega przy każdej metodzie): Młynówka (Hamra) w Węgierskiej
+  Górce i w Żywcu, tarlisko na Sole w Żywcu, zbiornik Świnna Poręba (SK-2).
+- **Ujsoła, Janoszka, Żabnica, Leśnianka:** ostrzeżenie „tylko metoda muchowa” przez cały rok i
+  „zakaz wędkowania od 1.09 do 31.01”.
+- **Poprawki:** „Soła 4” ma teraz numer SO-4 i nazwę zgodną z oficjalną numeracją. Tamki mają numer SO-4
+  (zamiast „So-4”) i typ „rzeka”.
+
+### Zmiany w kodzie (krok po kroku)
+1. **okregi-pzw.js**, w `OKREGI_PZW.bielsko.lowiska`:
+   - nowe wpisy dopisałem na końcu listy. Kilka wód ma ten sam numer (np. pięć wód „SO-1”), więc każda
+     dostała własne pole `id` (np. `'SO-1 Ujsoła'`). Aplikacja rozpoznaje łowisko właśnie po `id`,
+     a gdy go nie ma – po numerze `nr`;
+   - cztery potoki z zakazem 1.09–31.01 powstają jednym `map()`. To pętla, która z listy nazw robi
+     cztery takie same wpisy, żeby nie przepisywać zasad cztery razy;
+   - zakazy robi istniejący pomocnik `zakazMetod()`. Z listy metod tworzy zakaz dla każdej z nich.
+     Okres od 1.09 do 31.01 przechodzi przez Nowy Rok, a aplikacja już to obsługuje (tak samo jak w Kielcach);
+   - „Soła 4” i Tamki **zachowały stare `id`** (`'Soła 4'` i `'So-4'`). Zmienił się tylko numer `nr`,
+     który widać na liście. Dzięki temu łowiska, które masz już zapisane, dalej się do nich odwołują.
+2. **sw.js** – WERSJA 'v25'.
+
+Baza danych się nie zmieniła.
+
+### Częściowo gotowe
+- Aplikacja nie ma metody „mucha”. Dlatego na wodach „tylko mucha” ostrzega przy każdej metodzie z listy.
+- Zakaz zabierania lipienia, świnki, brzany i klenia nadal dotyczy całego łowiska „SO-1 Soła – obwód
+  rybacki 1”, jak w regulaminie 2026. Według atlasu dotyczy on tylko odcinków Soły.
+
+### Planowane (po przysłaniu informatora wód krainy pstrąga i lipienia)
+- Odcinki Soły i Koszarawy z dokładnymi zasadami: mucha, przynęty roślinne, haki bez zadziorów,
+  zakaz zabierania pstrąga potokowego od Węgierskiej Górki do Papierni w Żywcu.
+- Kanał Tresna–Porąbka i zbiornik Czaniec. Atlas nie potwierdza, czy wolno tam łowić, więc ich nie dodałem.
+- Zasady na 2027 rok, gdy będzie oficjalny regulamin.
