@@ -1199,3 +1199,41 @@ p.blad-tekst {
   line-height: 1.4;
 }
 .zasady-lowiska-pzw li + li { margin-top: 4px; }
+
+/* Wersja 27: wybór „Łowisko PZW / Łowisko komercyjne” w formularzu wyprawy */
+.wybor-rodzaju {
+  display: flex;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+}
+.wybor-rodzaju legend {
+  margin-bottom: 4px;
+  padding: 0;
+  font-weight: 600;
+}
+.wybor-rodzaju label {
+  flex: 1;                /* oba pola tej samej szerokości */
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 10px;
+  border: 1px solid var(--ramka);
+  border-radius: 12px;
+  background: var(--pole);
+  font-size: 0.95rem;
+}
+.wybor-rodzaju input {
+  width: 20px;            /* ogólna zasada input {width: 100%} rozciągnęłaby kółko */
+  height: 20px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--glowny);
+}
+/* :has() = „etykieta, w której środku jest zaznaczone kółko” */
+.wybor-rodzaju label:has(input:checked) {
+  border-color: var(--glowny);
+  background: #e1efe6;
+}

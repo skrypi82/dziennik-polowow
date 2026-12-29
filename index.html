@@ -266,8 +266,26 @@
     <section id="sekcja-nowa-wyprawa">
       <h2 id="naglowek-formularza-wyprawy">Nowa wyprawa</h2>
       <form id="formularz-wyprawy" novalidate>
+        <!-- Wersja 27: najpierw rodzaj łowiska, potem lista tylko z tego rodzaju (wyprawy.js).
+             Pola radio z tą samą nazwą (name) tworzą grupę: zaznaczone może być tylko jedno. -->
+        <fieldset class="wybor-rodzaju">
+          <legend>Gdzie łowisz? *</legend>
+          <label><input type="radio" name="wyprawa-rodzaj" value="pzw" checked> Łowisko PZW</label>
+          <label><input type="radio" name="wyprawa-rodzaj" value="wlasne"> Łowisko komercyjne</label>
+        </fieldset>
+        <div id="blok-wyprawa-okreg">
+          <label for="wyprawa-okreg">Okręg PZW</label>
+          <select id="wyprawa-okreg"></select>
+        </div>
+
         <label for="wyprawa-lowisko">Łowisko *</label>
         <select id="wyprawa-lowisko"></select>
+        <!-- Widoczne tylko po wybraniu „wpisz nazwę” na liście wyżej -->
+        <div id="blok-wyprawa-nazwa" hidden>
+          <label for="wyprawa-nazwa">Nazwa łowiska *</label>
+          <input id="wyprawa-nazwa" autocomplete="off">
+        </div>
+        <ul id="wyprawa-zasady" class="zasady-lowiska-pzw" hidden></ul>
 
         <label for="wyprawa-metoda">Metoda *</label>
         <select id="wyprawa-metoda">

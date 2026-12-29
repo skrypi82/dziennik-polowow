@@ -43,6 +43,7 @@
 | Eksport i import kopii zapasowej (bez dublowania połowów) | ✅ gotowe (wersja 5), na iPhonie jeszcze niesprawdzone |
 | Przypomnienie o zrobieniu kopii | ✅ gotowe (wersja 10) |
 | Wyprawy: rozpoczęcie, zakończenie, wpis po fakcie, także bez ryby | ✅ gotowe (wersja 7) |
+| Wyprawa: wybór „Łowisko PZW” (lista wód okręgu) albo „Łowisko komercyjne” | ✅ gotowe (wersja 27) |
 | Automatyczne przypisanie połowów do wyprawy | ✅ gotowe (wersja 7) |
 | Pogoda wyprawy z godziny rozpoczęcia | ✅ gotowe (wersja 7) |
 | Edycja wyprawy (z ponownym przypisaniem połowów) | ✅ gotowe (wersja 9) |
@@ -1603,3 +1604,49 @@ bez zmian, z uchwały 40/2025. Zmienią się dopiero po otrzymaniu oficjalnej uc
 - **Szczegółowe zasady wód górskich.** Na razie obowiązują tam zasady ogólne i jest przypomnienie o hakach bez zadziorów.
 - **Regulaminy łowisk specjalnych.** Aplikacja tylko przypomina, że trzeba je sprawdzić.
 - **GPS nowych wód.** Położenie trzeba wskazać samemu, przyciskiem „Wybierz na mapie”.
+
+## Wersja 27 – łowiska PZW i komercyjne w Wyprawach
+
+### Co doszło
+- Formularz wyprawy zaczyna się od pytania **„Gdzie łowisz?”**: Łowisko PZW albo Łowisko komercyjne.
+- **Łowisko PZW** – wybierasz okręg, a potem wodę z listy rozwijanej. Na górze są Twoje zapisane łowiska
+  z tego okręgu, niżej cały wykaz wód. Pod listą jest ta sama zielona ramka z zasadami co w zakładce Łowiska.
+- **Łowisko komercyjne** – lista Twoich łowisk komercyjnych i pozycja „+ nowe łowisko (wpisz nazwę)”.
+- Woda wybrana z wykazu i nowa nazwa **same dopisują się do zakładki Łowiska** przy zapisie wyprawy.
+- Historia wypraw pokazuje, czy wyprawa była na wodzie PZW, czy na łowisku komercyjnym.
+
+### Dlaczego łowisko dopisuje się samo
+Wyprawa nie przechowuje całego łowiska, tylko jego numer w bazie (`lowiskoId`). Po tym numerze działają
+połowy, statystyki, mapa i pogoda. Woda z wykazu takiego numeru nie ma, dopóki nie trafi do bazy.
+Dlatego przed zapisem wyprawy aplikacja najpierw zapisuje łowisko. Reszta aplikacji działa bez zmian.
+
+### Zmiany w kodzie (krok po kroku)
+1. **index.html** – dwa pola `radio` o tej samej nazwie (przeglądarka pozwala zaznaczyć tylko jedno),
+   lista okręgów, pole nazwy i ramka zasad.
+2. **wyprawy.js**:
+   - każda pozycja listy ma wartość mówiącą, skąd jest: `moje:12` (zapisane łowisko nr 12),
+     `pzw:013` (woda z wykazu) albo `nowe` (wpisujesz nazwę);
+   - `wypelnijLowiskaWyprawy()` buduje listę dla wybranego rodzaju i okręgu. Wody, które masz już zapisane,
+     pomija w wykazie, żeby nie były na liście dwa razy;
+   - `lowiskoDlaWyprawy()` zamienia wybór na zapisane łowisko, a gdy go nie ma – dodaje je. Pilnuje też,
+     żeby nazwy się nie powtarzały (np. „Odra” w dwóch okręgach dostaje dopisek z nazwą okręgu);
+   - `ustawMiejsceWyprawy()` ustawia pola przy edycji i czyści je po zapisie.
+3. **okregi.js** – bez nowych zasad. Budowanie listy wód (`dolaczOpcjeLowiskPZW()`) i nazwy łowiska
+   (`nazwaZapisuPZW()`) są teraz osobnymi funkcjami, żeby Łowiska i Wyprawy korzystały z tego samego kodu.
+4. **style.css** – wygląd dwóch pól wyboru (na końcu pliku).
+5. **sw.js** – WERSJA 'v24'.
+
+Baza danych się nie zmieniła. Zapisane łowiska, wyprawy i połowy zostają takie, jakie były.
+
+### Skąd bierze się GPS nowego łowiska
+1. Z wykazu, jeśli woda ma tam położenie (49 wód Okręgu Katowice; część jest przybliżona).
+2. Jeśli nie ma, a wyprawa zaczyna się teraz – z telefonu. Rozpoczynaj więc wyprawę nad wodą, nie w domu.
+3. Przy wyprawie wpisanej po fakcie – brak. Trzeba go uzupełnić w zakładce Łowiska, wtedy pobierze się pogoda.
+
+### Częściowo gotowe
+- Łowiska zapisane przed wersją 19 nie mają podanego rodzaju, więc są na obu listach, w grupie
+  „Moje łowiska bez podanego rodzaju”. Wystarczy w zakładce Łowiska nacisnąć „Edytuj” i wybrać rodzaj.
+
+### Czego jeszcze nie ma (planowane, tylko na prośbę)
+- Wyszukiwanie wody po wpisaniu kawałka nazwy.
+- Wybór wody z wykazu w formularzu połowu bez wyprawy (tam są tylko zapisane łowiska).

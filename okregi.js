@@ -35,6 +35,11 @@ function nazwaLowiskaPZW(l) {
   return l.nr === 'IX' || l.bezNumeru ? l.nazwa : `${l.nr} ${l.nazwa}`;
 }
 
+// Nazwa, pod którą zapisujemy łowisko z listy w „Moich łowiskach”, np. „Paprocany 013” (wersja 27).
+function nazwaZapisuPZW(l) {
+  return l.nr === 'IX' || l.bezNumeru ? l.nazwa : `${l.nazwa} ${l.nr}`;
+}
+
 // ---------------------------------------------------------------------
 // 2. Zasady dla jednego gatunku
 // ---------------------------------------------------------------------
@@ -352,8 +357,9 @@ const listaZasadLowiska = document.getElementById('lowisko-pzw-zasady');
 
 // Wersja 21: zasady wybranego łowiska, których aplikacja nie sprawdza sama
 // (np. zakaz łowienia nocą albo z łodzi) – pokazujemy je pod listą jako tekst.
-function pokazZasadyLowiskaPZW(l) {
-  listaZasadLowiska.innerHTML = '';
+// lista (wersja 27) – w którym miejscu ekranu pokazać zasady; pominięta = zakładka Łowiska.
+function pokazZasadyLowiskaPZW(l, lista = listaZasadLowiska) {
+  lista.innerHTML = '';
   const linie = l ? [...(l.uwagi || [])] : [];
   if (l && l.gorska) linie.unshift('Woda krainy pstrąga i lipienia: tylko mucha i spinning.');
   if (l && l.noKill && !linie.some((t) => /no kill/i.test(t))) linie.unshift('No kill – zakaz zabierania ryb.');
@@ -379,9 +385,9 @@ function pokazZasadyLowiskaPZW(l) {
   for (const t of linie) {
     const li = document.createElement('li');
     li.textContent = t;
-    listaZasadLowiska.append(li);
+    lista.append(li);
   }
-  listaZasadLowiska.hidden = linie.length === 0;
+  lista.hidden = linie.length === 0;
 } // typ z okregi-pzw.js -> typ wody łowiska
 
 for (const [klucz, okreg] of Object.entries(OKREGI_PZW)) {
@@ -399,6 +405,14 @@ function odswiezListeLowiskPZW() {
   const okreg = OKREGI_PZW[poleOkregLowiska.value];
   poleLowiskoPZW.innerHTML = '<option value="">– inne wody okręgu (wpisz nazwę) –</option>';
   if (!okreg) return;
+  dolaczOpcjeLowiskPZW(poleLowiskoPZW, okreg);
+}
+
+// Dopisuje do listy rozwijanej (select) łowiska okręgu. Wersja 27: wydzielone z funkcji wyżej,
+// bo tej samej listy używa teraz formularz wyprawy (wyprawy.js).
+//   przedrostek – tekst przed id w wartości opcji (wyprawy używają 'pzw:'),
+//   pomin(l)    – zwraca true dla łowisk, których na liście ma nie być.
+function dolaczOpcjeLowiskPZW(select, okreg, przedrostek = '', pomin = () => false) {
   const posortowane = [...okreg.lowiska].sort((a, b) => a.nr.localeCompare(b.nr, 'pl', { numeric: true }));
   // Wersja 26: gdy okręg ma pełny wykaz (pole grupa), lista jest podzielona na grupy
   // (<optgroup> – nagłówek w rozwijanej liście, którego nie da się wybrać).
@@ -410,13 +424,14 @@ function odswiezListeLowiskPZW() {
     return g;
   }) : [];
   for (const l of posortowane) {
+    if (pomin(l)) continue;
     const opcja = document.createElement('option');
-    opcja.value = l.id || l.nr;
+    opcja.value = przedrostek + (l.id || l.nr);
     opcja.textContent = nazwaLowiskaPZW(l);
     if (zGrupami) (grupy.find((g) => g.dataset.grupa === (l.grupa || 'nizinne'))).append(opcja);
-    else poleLowiskoPZW.append(opcja);
+    else select.append(opcja);
   }
-  for (const g of grupy) if (g.children.length) poleLowiskoPZW.append(g);
+  for (const g of grupy) if (g.children.length) select.append(g);
 }
 
 function pokazPolaRodzaju() {
@@ -461,7 +476,7 @@ poleLowiskoPZW.addEventListener('change', () => {
   gpsWpisanyZListy = '';
   pokazZasadyLowiskaPZW(l);
   if (!l) return;
-  poleLowiskoNazwa.value = l.nr === 'IX' || l.bezNumeru ? l.nazwa : `${l.nazwa} ${l.nr}`;   // lowiska.js
+  poleLowiskoNazwa.value = nazwaZapisuPZW(l);   // lowiska.js
   if (TYP_Z_REGULAMINU[l.typ]) poleLowiskoTyp.value = TYP_Z_REGULAMINU[l.typ];
 
   // Wersja 20: położenie łowiska z danych (OpenStreetMap). Wpisujemy je w pole GPS
