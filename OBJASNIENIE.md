@@ -1696,3 +1696,53 @@ Baza danych się nie zmieniła.
   zakaz zabierania pstrąga potokowego od Węgierskiej Górki do Papierni w Żywcu.
 - Kanał Tresna–Porąbka i zbiornik Czaniec. Atlas nie potwierdza, czy wolno tam łowić, więc ich nie dodałem.
 - Zasady na 2027 rok, gdy będzie oficjalny regulamin.
+
+## Wersja 29 – Okręg Bielsko-Biała: odcinki wód górskich
+
+Źródło: oficjalny „Wody krainy pstrąga i lipienia Okręgu PZW Bielsko-Biała – informator na rok 2026”
+(obowiązuje od 1.01.2026). Zasady ogólne okręgu i zbiorniki Tresna, Porąbka i Krajskie bez zmian.
+
+### Co się zmieniło (gotowe)
+- Lista wód Okręgu Bielsko-Biała ma teraz 51 pozycji. Rzeki są podzielone na odcinki tak jak w informatorze:
+  Soła 1–5, Koszarawa 1–2, Żylica 1–2, Skawa 1–3 (SK-1), trzy odcinki Skawy w SK-3, Skawica 1–3, Młynówka
+  Czaniecka i inne.
+- Na każdym odcinku aplikacja sprawdza:
+  - **metody** – np. na Sole 1 i 2 tylko mucha, na Sole 3 też grunt i spławik, na Sole 4 także spinning;
+  - **zakaz wędkowania 1.09–31.01** (Ujsoła, Janoszka, Żabnica, Leśnianka, Żylica, Łękawka, Bystrzanka…);
+  - **zakaz połowu lipienia 1.12–31.05** (Łękawka, dopływy Tresnej, Soła poniżej Czańca, Skawa 2 i 3);
+  - **zakazy zabierania** – np. pstrąg potokowy na Sole 2 i 3, łososiowate i lipień poniżej zapory w Porąbce,
+    na Wielkiej Puszczy i Skawicy 2; głowacica na Skawie w Witanowicach;
+  - **no kill** – Skawa od Ponikiewki do Witanowic, Ponikiewka, Choczenka;
+  - **sezonowe zakazy metod** – spinning poniżej zapory w Porąbce od 1.02, zakaz spinningu na Skawie 1
+    od 1.09 do 31.01, grunt i spławik na Skawie 3 od 16.05;
+  - **całkowite zakazy** – tarlisko w Żywcu, Młynówki, Moszczanka, Soła Porąbka–Czaniec (ujęcie wody),
+    Skawica w rezerwacie, nie wymienione dopływy Skawy.
+- „SO-1 Soła – obwód 1” zostaje jako pozycja „odcinek nieznany, zasady wspólne”. Ma tylko zakaz zabierania
+  lipienia, świnki, brzany i klenia, który obowiązuje na odcinkach 1–4 Soły, na Koszarawie i Ujsole.
+
+### Zmiany w kodzie (krok po kroku)
+1. **okregi-pzw.js** – dwa nowe pomocniki (przed `OKREGI_PZW`):
+   - `gorskaBielsko(lowisko, opcje)` buduje odcinek górski. W `opcje.metody` podajesz, co wolno oprócz muchy:
+     `'spinning'` i/lub `'grunt'`. Pomocnik bierze listę wszystkich metod aplikacji (`WSZYSTKIE_METODY`),
+     usuwa z niej dozwolone, a dla reszty robi zakaz na cały rok (`zakazMetod`). „Grunt” oznacza u nas
+     spławik i feeder. Karpiowanie zostaje zakazane, bo informator pozwala tylko na przynęty roślinne.
+     Opcje `jesien` i `lipienWiosna` dopisują zakazy w okresie. Zakaz bez pola `metoda` dotyczy każdej metody,
+     a z polem `gatunki: ['Lipień']` – tylko lipienia. Każda opcja dodaje też opis do zielonej ramki;
+   - `zakazWedkowania(lowisko, powod)` – woda z całkowitym zakazem przez cały rok;
+   - stałe `LOSOSIOWATE` i `SOLA_BEZ_ZABIERANIA`, żeby nie przepisywać tych samych list gatunków.
+2. **okregi-pzw.js** – lista `OKREGI_PZW.bielsko.lowiska` przepisana według informatora.
+   **Stare oznaczenia (`id`) zostały**: 'SO-1', 'Soła 4', 'So-4', 'Żylica' i te z wersji 28. Zapisane łowiska
+   dalej wskazują właściwą wodę. „Żylica” to teraz odcinek 2 (Buczkowice – Tresna), bo jej dawne zasady
+   (lipień, haki bez zadziorów) pasują właśnie do niego.
+3. **sw.js** – WERSJA 'v26'.
+
+Baza danych się nie zmieniła.
+
+### Częściowo gotowe
+- Aplikacja nie ma metody „mucha”, więc „tylko mucha” oznacza ostrzeżenie przy każdej metodzie z listy.
+- Haki bez zadziorów, limit pstrąga 2/4/20 i zakaz 150 m poniżej zapory w Porąbce (1.10–31.01) są tylko
+  opisem w ramce. Aplikacja nie może ich sprawdzić sama.
+- Potok Cicha i Kocierzanka nie są wymienione w informatorze. Opisałem, które zasady prawdopodobnie obowiązują.
+
+### Planowane
+- Zasady na 2027 rok, gdy okręg wyda nowy informator i regulamin.

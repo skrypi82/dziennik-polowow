@@ -14,7 +14,7 @@
 // Przeglądarka zauważy zmianę w sw.js, pobierze nowe pliki i usunie stare.
 // =====================================================================
 
-const WERSJA = 'v25'; // v25: Okręg Bielsko-Biała – brakujące wody (SO-4, SO-5, SK-1, SK-3, dopływy)
+const WERSJA = 'v26'; // v26: Okręg Bielsko-Biała – odcinki wód górskich z informatora 2026
 
 // importScripts wczytuje inny plik .js do Service Workera. Bierzemy z niego
 // listę zdjęć atlasu (ZDJECIA_ATLASU), żeby nie przepisywać tu 56 nazw plików.

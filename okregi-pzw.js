@@ -129,6 +129,42 @@ function zakazMetod(metody, od, doDnia, tekst) {
 }
 const NOC = 'Zakaz wędkowania w porze nocnej.';
 
+// ----- Okręg Bielsko-Biała, wody krainy pstrąga i lipienia (wersja 29) -----
+// Źródło: „Wody krainy pstrąga i lipienia Okręgu PZW Bielsko-Biała – informator na rok 2026”.
+// opcje:
+//   metody: dozwolone metody – 'mucha' (zawsze), 'spinning', 'grunt' (grunt i spławik, przynęty roślinne)
+//   jesien: true – zakaz wędkowania 1.09–31.01
+//   lipienWiosna: true – zakaz połowu lipienia 1.12–31.05
+//   pstrag: true – pstrąg potokowy 2 szt./dzień, 4/tydzień, 20/rok (tylko jako informacja)
+//   haki: true – tylko haki pojedyncze bez zadziorów
+const LOSOSIOWATE = ['Pstrąg potokowy', 'Pstrąg tęczowy', 'Troć jeziorowa', 'Troć wędrowna', 'Łosoś', 'Głowacica', 'Lipień'];
+const SOLA_BEZ_ZABIERANIA = ['Lipień', 'Świnka', 'Brzana', 'Kleń'];
+function gorskaBielsko(lowisko, opcje) {
+  const metody = ['mucha', ...(opcje.metody || [])];
+  const dozwolone = new Set();
+  if (metody.includes('spinning')) dozwolone.add('spinning');
+  if (metody.includes('grunt')) { dozwolone.add('splawik'); dozwolone.add('feeder'); }
+  const opisMetod = ['metoda muchowa', metody.includes('spinning') && 'spinning',
+    metody.includes('grunt') && 'grunt i spławik (tylko przynęty roślinne)'].filter(Boolean).join(', ');
+  const zakazy = zakazMetod(WSZYSTKIE_METODY.filter((m) => !dozwolone.has(m)), '01-01', '12-31', `dozwolone tylko: ${opisMetod}`);
+  if (opcje.jesien) zakazy.push({ gatunki: null, od: '09-01', do: '01-31', tekst: 'zakaz wędkowania' });
+  if (opcje.lipienWiosna) zakazy.push({ gatunki: ['Lipień'], od: '12-01', do: '05-31', tekst: 'zakaz połowu lipienia' });
+  const uwagi = [`Dozwolone: ${opisMetod}.`];
+  if (opcje.jesien) uwagi.push('Zakaz wędkowania od 1.09 do 31.01.');
+  if (opcje.lipienWiosna) uwagi.push('Zakaz połowu lipienia od 1.12 do 31.05.');
+  if (opcje.haki) uwagi.push('Tylko haki pojedyncze bez zadziorów.');
+  if (opcje.pstrag) uwagi.push('Pstrąg potokowy: 2 szt. dziennie, 4 w tygodniu, 20 w roku.');
+  return { typ: 'rzeka', ...lowisko, zakazy: [...zakazy, ...(lowisko.zakazy || [])],
+    uwagi: [...uwagi, ...(lowisko.uwagi || [])] };
+}
+// Woda z całkowitym zakazem wędkowania.
+function zakazWedkowania(lowisko, powod) {
+  return { typ: 'rzeka', ...lowisko, zakazy: [{ gatunki: null, od: '01-01', do: '12-31', tekst: powod }],
+    uwagi: [`${powod[0].toUpperCase()}${powod.slice(1)}.`, ...(lowisko.uwagi || [])] };
+}
+
+
+
 const OKREGI_PZW = {
   katowice: {
     nazwa: 'Okręg PZW Katowice',
@@ -406,71 +442,130 @@ const OKREGI_PZW = {
       'Wymiary okonia, sandacza i szczupaka nie dotyczą wód krainy pstrąga i lipienia.',
     ],
     lowiska: [
+      // Wersja 29: wody górskie według informatora 2026 (odcinki z dokładnymi zasadami).
+      // Stare id ('SO-1', 'Soła 4', 'So-4', 'Żylica') zostają, żeby zapisane łowiska działały.
+      // --- SO-1: Soła do zbiornika Tresna z dopływami ---
+      { nr: 'SO-1', nazwa: 'Soła – obwód 1 (odcinek nieznany, zasady wspólne)', typ: 'rzeka',
+        bezZabierania: SOLA_BEZ_ZABIERANIA,
+        uwagi: ['Zasady wspólne odcinków 1–4 Soły, Koszarawy i Ujsoły. Wybierz konkretny odcinek, żeby aplikacja sprawdzała też metody.',
+          'Pstrąg potokowy: 2 szt. dziennie, 4 w tygodniu, 20 w roku.'] },
+      gorskaBielsko({ nr: 'SO-1', id: 'SO-1 Soła 1', nazwa: 'Soła 1 – od źródeł do jazu w Węgierskiej Górce (z dopływami)',
+        bezZabierania: SOLA_BEZ_ZABIERANIA }, { pstrag: true }),
+      gorskaBielsko({ nr: 'SO-1', id: 'SO-1 Soła 2', nazwa: 'Soła 2 – od jazu w Węgierskiej Górce do jazu Papierni w Żywcu',
+        bezZabierania: ['Pstrąg potokowy', ...SOLA_BEZ_ZABIERANIA] }, {}),
+      gorskaBielsko({ nr: 'SO-1', id: 'SO-1 Soła 3', nazwa: 'Soła 3 – od kładki na Grojec (Browar) do jazu Papierni w Żywcu',
+        bezZabierania: ['Pstrąg potokowy', ...SOLA_BEZ_ZABIERANIA] }, { metody: ['grunt'] }),
+      gorskaBielsko({ nr: 'SO-1', id: 'SO-1 Soła 4', nazwa: 'Soła 4 – od jazu Papierni do starego mostu w Żywcu',
+        bezZabierania: SOLA_BEZ_ZABIERANIA, uwagi: ['Spinning tylko na pojedyncze haki bez zadziorów.'] },
+        { metody: ['spinning', 'grunt'], pstrag: true }),
+      zakazWedkowania({ nr: 'SO-1', id: 'SO-1 tarlisko Żywiec', nazwa: 'Soła 5 – tarlisko w Żywcu (stary most ul. Dworcowa – most „Obwodnica” ul. Wesoła)' },
+        'naturalne tarlisko – zakaz wędkowania'),
+      gorskaBielsko({ nr: 'SO-1', id: 'SO-1 Koszarawa', nazwa: 'Koszarawa 1 – od źródeł do jazu w Świnnej (z dopływami)',
+        bezZabierania: SOLA_BEZ_ZABIERANIA }, { pstrag: true }),
+      gorskaBielsko({ nr: 'SO-1', id: 'SO-1 Koszarawa 2', nazwa: 'Koszarawa 2 – od jazu w Świnnej do ujścia do Soły (z dopływami)',
+        bezZabierania: SOLA_BEZ_ZABIERANIA }, { metody: ['spinning', 'grunt'], pstrag: true }),
+      ...['Ujsoła', 'Janoszka', 'Żabnica', 'Leśnianka'].map((nazwa) => gorskaBielsko({
+        nr: 'SO-1', id: `SO-1 ${nazwa}`, nazwa: `${nazwa} – na całej długości`, bezZabierania: SOLA_BEZ_ZABIERANIA },
+        { jesien: true, pstrag: true })),
+      zakazWedkowania({ nr: 'SO-1', id: 'SO-1 Młynówka WG', nazwa: 'Młynówka (Hamra) w Węgierskiej Górce' }, 'zakaz wędkowania'),
+      zakazWedkowania({ nr: 'SO-1', id: 'SO-1 Młynówka Żywiec', nazwa: 'Młynówka (Hamra) w Żywcu-Zabłociu' },
+        'zakaz wędkowania (kanał wody technologicznej Papierni)'),
+      zakazWedkowania({ nr: 'SO-1', id: 'SO-1 Moszczanka', nazwa: 'Moszczanka – na całej długości' }, 'zakaz wędkowania'),
+      { nr: 'SO-1', id: 'SO-1 Cicha', nazwa: 'Potok Cicha', typ: 'rzeka',
+        uwagi: ['Informator nie wymienia tego potoku osobno. Obowiązują zasady odcinka Soły, do którego uchodzi.'] },
+      // --- SO-2: zbiornik Tresna z dopływami ---
       { nr: 'SO-2', nazwa: 'Zbiornik Tresna (Jezioro Żywieckie)', typ: 'zbiornik',
         gatunki: { 'Karp': { wymiar: 35, gorny: 65 } },
         limity: [{ gatunki: ['Leszcz'], szt: 5 }],
         bezZabierania: ['Amur biały', 'Szczupak'],
         zakazy: [{ gatunki: ['Szczupak'], metoda: 'spinning', od: '01-01', do: '04-30', tekst: 'połów szczupaka spinningiem dozwolony dopiero od 1 maja' }],
         uwagi: ['Zakaz zabierania szczupaka i amura.', 'Szczupak na żywca od 1 czerwca.', 'Połów ze środków pływających 1.06–30.09.'] },
+      gorskaBielsko({ nr: 'SO-2', id: 'SO-2 Żylica 1', nazwa: 'Żylica 1 – od źródeł do mostu ul. Kowalskiej w Buczkowicach (z dopływami)',
+        bezZabierania: LOSOSIOWATE }, { jesien: true, haki: true }),
+      gorskaBielsko({ nr: 'SO-2', id: 'Żylica', nazwa: 'Żylica 2 – od mostu ul. Kowalskiej w Buczkowicach do zbiornika Tresna (z dopływami)',
+        bezZabierania: ['Lipień'] }, { metody: ['spinning'], jesien: true, haki: true }),
+      gorskaBielsko({ nr: 'SO-2', id: 'SO-2 Łękawka', nazwa: 'Łękawka – od źródeł do mostu ul. Krakowskiej' },
+        { jesien: true, lipienWiosna: true }),
+      gorskaBielsko({ nr: 'SO-2', id: 'SO-2 dopływy', nazwa: 'Pozostałe dopływy Soły uchodzące do zbiornika Tresna' },
+        { jesien: true, lipienWiosna: true }),
+      // Kocierzanki informator nie wymienia – zasady „pozostałych dopływów Tresnej”.
+      gorskaBielsko({ nr: 'SO-2', id: 'SO-2 Kocierzanka', nazwa: 'Kocierzanka',
+        uwagi: ['Informator nie wymienia Kocierzanki osobno – zasady pozostałych dopływów zbiornika Tresna.'] },
+        { jesien: true, lipienWiosna: true }),
+      // --- SO-3: zbiornik Porąbka ---
       { nr: 'SO-3', nazwa: 'Zbiornik Porąbka (Jezioro Międzybrodzkie)', typ: 'zbiornik',
         gatunki: { 'Karp': { wymiar: 35, gorny: 65 } },
         limity: [{ gatunki: ['Leszcz'], szt: 5 }],
         bezZabierania: ['Amur biały'],
         uwagi: ['Zakaz zabierania amura.', 'Połów ze środków pływających 1.06–30.09.'] },
+      // --- SO-4: Soła poniżej zapory w Porąbce ---
+      gorskaBielsko({ nr: 'SO-4', id: 'Soła 4', nazwa: 'Soła – od tablic poniżej zapory w Porąbce do mostu drogowego w Porąbce',
+        bezZabierania: LOSOSIOWATE,
+        zakazy: [{ gatunki: null, metoda: 'spinning', od: '01-01', do: '01-31', tekst: 'spinning dozwolony od 1.02 do 31.12' }],
+        uwagi: ['Spinning dozwolony od 1.02 do 31.12.', 'Od 1.10 do 31.01 całkowity zakaz wędkowania 150 m w dół od tablic poniżej zapory.'] },
+        { metody: ['spinning'], haki: true }),
+      gorskaBielsko({ nr: 'SO-4', id: 'So-4', nazwa: 'Tamki (Soła poniżej zapory w Porąbce)',
+        bezZabierania: LOSOSIOWATE,
+        zakazy: [{ gatunki: null, metoda: 'spinning', od: '01-01', do: '01-31', tekst: 'spinning dozwolony od 1.02 do 31.12' }],
+        uwagi: ['Tamki leżą na odcinku od zapory w Porąbce do mostu drogowego – zasady tego odcinka.', 'Spinning dozwolony od 1.02 do 31.12.'] },
+        { metody: ['spinning'], haki: true }),
+      zakazWedkowania({ nr: 'SO-4', id: 'SO-4 Porąbka–Czaniec', nazwa: 'Soła – od mostu w Porąbce do zapory zbiornika Czaniec' },
+        'ujęcie wody pitnej – zakaz wędkowania'),
+      gorskaBielsko({ nr: 'SO-4', id: 'SO-4 Wielka Puszcza', nazwa: 'Wielka Puszcza – od ośrodka zarybieniowego do ujścia do Soły',
+        bezZabierania: LOSOSIOWATE }, { jesien: true }),
+      // --- SO-5: Soła poniżej zapory w Czańcu ---
+      gorskaBielsko({ nr: 'SO-5', id: 'SO-5 górska', nazwa: 'Soła – od zapory w Czańcu do mostu drogi nr 949 (Tarniówka), z dopływami' },
+        { metody: ['spinning', 'grunt'], lipienWiosna: true }),
+      zakazWedkowania({ nr: 'SO-5', id: 'SO-5 Młynówka Czaniecka 1', nazwa: 'Młynówka Czaniecka – od wypływu ze zbiornika Czaniec do pierwszej kładki' },
+        'zakaz wędkowania'),
+      gorskaBielsko({ nr: 'SO-5', id: 'SO-5 Młynówka Czaniecka 2', nazwa: 'Młynówka Czaniecka – od kładki do ujścia potoku Roczyna (z nim)' },
+        { metody: ['spinning'], jesien: true }),
+      { nr: 'SO-5', id: 'SO-5 nizinna', nazwa: 'Soła – poniżej mostu drogi nr 949 do ujścia do Wisły (woda nizinna)', typ: 'rzeka' },
+      // --- SK-1: Skawa do ujścia Stryszawki ---
+      gorskaBielsko({ nr: 'SK-1', id: 'SK-1 Skawa', nazwa: 'Skawa 1 – od źródeł do ujścia Bystrzanki (z dopływami)',
+        bezZabierania: ['Lipień'],
+        zakazy: [{ gatunki: null, metoda: 'spinning', od: '09-01', do: '01-31', tekst: 'zakaz spinningu' }],
+        uwagi: ['Zakaz spinningu od 1.09 do 31.01.'] }, { metody: ['spinning', 'grunt'] }),
+      gorskaBielsko({ nr: 'SK-1', id: 'SK-1 Skawa 2', nazwa: 'Skawa 2 – od ujścia Bystrzanki do mostu w Grzechyni (z dopływami)' },
+        { lipienWiosna: true }),
+      gorskaBielsko({ nr: 'SK-1', id: 'SK-1 Skawa 3', nazwa: 'Skawa 3 – od mostu w Grzechyni do ujścia Stryszawki (z dopływami)',
+        zakazy: zakazMetod(['splawik', 'feeder'], '01-01', '05-15', 'grunt i spławik dozwolone od 16.05 do 31.12'),
+        uwagi: ['Grunt i spławik (przynęty roślinne) od 16.05 do 31.12.'] }, { metody: ['grunt'], lipienWiosna: true }),
+      gorskaBielsko({ nr: 'SK-1', id: 'SK-1 Bystrzanka', nazwa: 'Bystrzanka (z dopływami)', bezZabierania: ['Lipień'] }, { jesien: true }),
+      gorskaBielsko({ nr: 'SK-1', id: 'SK-1 Stryszawka', nazwa: 'Stryszawka (z dopływami)' }, { jesien: true }),
+      zakazWedkowania({ nr: 'SK-1', id: 'SK-1 dopływy', nazwa: 'Pozostałe dopływy Skawy od Bystrzanki do Stryszawki' }, 'zakaz wędkowania'),
+      zakazWedkowania({ nr: 'SK-1', id: 'SK-1 Skawica 1', nazwa: 'Skawica 1 – od źródeł do ośrodka zarybieniowego w Zawoi (rezerwat)' },
+        'rezerwat przyrody – zakaz wędkowania'),
+      gorskaBielsko({ nr: 'SK-1', id: 'SK-1 Skawica 2', nazwa: 'Skawica 2 – od ośrodka zarybieniowego w Zawoi do mostu na Przysłop',
+        bezZabierania: LOSOSIOWATE, uwagi: ['Odcinek wyłączony z porozumień międzyokręgowych.'] }, { jesien: true, haki: true }),
+      gorskaBielsko({ nr: 'SK-1', id: 'SK-1 Skawica', nazwa: 'Skawica 3 – od mostu na Przysłop do ujścia do Skawy (z dopływami)',
+        bezZabierania: ['Lipień'] }, { jesien: true }),
+      { nr: 'SK-2', nazwa: 'Zbiornik Świnna Poręba – zakaz wędkowania', typ: 'zbiornik',
+        zakazy: [{ gatunki: null, od: '01-01', do: '12-31', tekst: 'na mapie okręgu oznaczony zakazem łowienia' }],
+        uwagi: ['Na mapie okręgu oznaczony zakazem łowienia – sprawdź aktualny komunikat okręgu.'] },
+      // --- SK-3: Skawa od Ponikiewki do Wisły ---
+      gorskaBielsko({ nr: 'SK-3', id: 'SK-3 Skawa', nazwa: 'Skawa – od ujścia Ponikiewki do mostu w Wadowicach (no kill)',
+        noKill: true, uwagi: ['Zakaz zabierania wszystkich złowionych ryb.', 'Odcinek wyłączony z porozumień międzyokręgowych.'] },
+        { haki: true }),
+      gorskaBielsko({ nr: 'SK-3', id: 'SK-3 Skawa 2', nazwa: 'Skawa – od mostu w Wadowicach do mostu w Witanowicach (no kill)',
+        noKill: true, uwagi: ['Zakaz zabierania wszystkich złowionych ryb.', 'Odcinek wyłączony z porozumień międzyokręgowych.'] },
+        { metody: ['spinning', 'grunt'], haki: true }),
+      gorskaBielsko({ nr: 'SK-3', id: 'SK-3 Skawa 3', nazwa: 'Skawa – od mostu w Witanowicach do jazu w Grodzisku',
+        bezZabierania: ['Głowacica'] }, { metody: ['spinning', 'grunt'] }),
+      { nr: 'SK-3', id: 'SK-3 Skawa nizinna', nazwa: 'Skawa – od jazu w Grodzisku do ujścia do Wisły (woda nizinna)', typ: 'rzeka' },
+      gorskaBielsko({ nr: 'SK-3', id: 'SK-3 Ponikiewka', nazwa: 'Ponikiewka (z dopływami, no kill)', noKill: true,
+        uwagi: ['Zakaz zabierania złowionych ryb.'] }, {}),
+      gorskaBielsko({ nr: 'SK-3', id: 'SK-3 Choczeńka', nazwa: 'Choczenka (z dopływami, no kill)', noKill: true,
+        uwagi: ['Zakaz zabierania złowionych ryb.'] }, {}),
+      gorskaBielsko({ nr: 'SK-3', id: 'SK-3 Kleczanka', nazwa: 'Kleczanka (z dopływami)' }, { metody: ['spinning', 'grunt'] }),
+      gorskaBielsko({ nr: 'Wieprzówka', nazwa: 'Wieprzówka (z dopływami)', bezNumeru: true }, { metody: ['spinning', 'grunt'] }),
+      zakazWedkowania({ nr: 'SK-3', id: 'SK-3 dopływy', nazwa: 'Pozostałe dopływy Skawy od Ponikiewki do Wisły' }, 'zakaz wędkowania'),
+      // --- poza krainą pstrąga ---
       { nr: 'SP-002', nazwa: 'Wiślisko Krajskie (Spytkowice)', typ: 'zbiornik',
         gatunki: { 'Karp': { wymiar: 35, gorny: 65 },
           'Szczupak': { okresy: [{ od: '01-01', do: '05-31' }] }, 'Sandacz': { okresy: [{ od: '01-01', do: '05-31' }] } },
         bezZabierania: ['Amur biały'],
         uwagi: ['Zakaz zabierania amura.', 'Szczupak i sandacz tylko od 1.06 do 31.12.', 'Zakaz łowienia na żywą i martwą rybkę 1.01–31.05.'] },
-      { nr: 'SO-1', nazwa: 'Soła – obwód rybacki 1', typ: 'rzeka',
-        bezZabierania: ['Lipień', 'Świnka', 'Brzana', 'Kleń'],
-        uwagi: ['Zakaz zabierania lipienia, świnki, brzany i klenia.', 'Pstrąg potokowy: 2 szt. dziennie, 4 w tygodniu, 20 w roku.'] },
-      // Wersja 28: numer SO-4 jak w oficjalnej numeracji; id zostaje stare, żeby zapisane łowiska działały.
-      { nr: 'SO-4', id: 'Soła 4', nazwa: 'Soła – od zapory w Porąbce do mostu w Porąbce (bez zbiornika Czaniec)', typ: 'rzeka',
-        bezZabierania: ['Pstrąg potokowy', 'Pstrąg tęczowy', 'Troć jeziorowa', 'Troć wędrowna', 'Łosoś', 'Głowacica', 'Lipień'],
-        uwagi: ['Od tablicy poniżej zapory w Porąbce do mostu drogowego: zakaz zabierania ryb łososiowatych i lipienia.'] },
-      // Tamki – odcinek w łowisku SO-4 (Soła poniżej zapory w Porąbce), więc rzeka (wersja 28).
-      // id 'So-4' zostaje (stary zapis numeru), żeby zapisane łowiska działały.
-      { nr: 'SO-4', id: 'So-4', nazwa: 'Tamki', typ: 'rzeka',
-        zakazy: [{ gatunki: null, metoda: 'spinning', od: '01-01', do: '01-31', tekst: 'spinning dozwolony od 1 lutego do 31 grudnia' }] },
-      { nr: 'Żylica', nazwa: 'Potok Żylica', bezNumeru: true, typ: 'rzeka',
-        bezZabierania: ['Lipień'],
-        uwagi: ['Tylko pojedyncze haki bez zadziorów.', 'Zakaz zabierania lipienia.'] },
-      // ----- Wersja 28: wody dopisane z „Atlasu Wód PZW Bielsko-Biała 2027” (dane z 2026 r.) -----
-      // Atlas to opracowanie nieoficjalne. Dopisujemy tylko wody i zakazy podane wprost;
-      // szczegółowe zasady odcinków będą z informatora wód krainy pstrąga i lipienia.
-      { nr: 'SO-1', id: 'SO-1 Koszarawa', nazwa: 'Koszarawa (od źródeł do ujścia do Soły)', typ: 'rzeka',
-        uwagi: ['Od źródeł do jazu w Świnnej: tylko metoda muchowa; pstrąg potokowy 2 szt. dziennie, 4 w tygodniu, 20 w roku.'] },
-      ...['Ujsoła', 'Janoszka', 'Żabnica (Żabniczanka)', 'Leśnianka'].map((nazwa) => ({
-        nr: 'SO-1', id: `SO-1 ${nazwa.split(' ')[0]}`, nazwa, typ: 'rzeka',
-        zakazy: [...zakazMetod(WSZYSTKIE_METODY, '01-01', '12-31', 'dozwolona tylko metoda muchowa'),
-          ...zakazMetod(WSZYSTKIE_METODY, '09-01', '01-31', 'zakaz wędkowania od 1.09 do 31.01')],
-        uwagi: ['Tylko metoda muchowa (aplikacja nie ma metody „mucha”, więc ostrzega przy każdej innej).',
-          'Zakaz wędkowania od 1.09 do 31.01. Na odcinkach obowiązują też zakazy zabierania niektórych ryb – sprawdź w informatorze.'] })),
-      { nr: 'SO-1', id: 'SO-1 Cicha', nazwa: 'Potok Cicha', typ: 'rzeka' },
-      { nr: 'SO-1', id: 'SO-1 Młynówka WG', nazwa: 'Młynówka (Hamra) w Węgierskiej Górce – zakaz wędkowania', typ: 'rzeka',
-        zakazy: zakazMetod(WSZYSTKIE_METODY, '01-01', '12-31', 'zakaz wędkowania') },
-      { nr: 'SO-1', id: 'SO-1 Młynówka Żywiec', nazwa: 'Młynówka (Hamra) w Żywcu-Zabłociu – zakaz wędkowania', typ: 'rzeka',
-        zakazy: zakazMetod(WSZYSTKIE_METODY, '01-01', '12-31', 'zakaz wędkowania') },
-      { nr: 'SO-1', id: 'SO-1 tarlisko Żywiec', nazwa: 'Soła w Żywcu – tarlisko (stary most ul. Dworcowa – most obwodnicy ul. Wesoła)', typ: 'rzeka',
-        zakazy: zakazMetod(WSZYSTKIE_METODY, '01-01', '12-31', 'naturalne tarlisko – zakaz wędkowania') },
-      { nr: 'SO-2', id: 'SO-2 Łękawka', nazwa: 'Łękawka (dopływ zbiornika Tresna)', typ: 'rzeka', uwagi: ['Dopływ górski.'] },
-      { nr: 'SO-2', id: 'SO-2 Kocierzanka', nazwa: 'Kocierzanka (dopływ zbiornika Tresna)', typ: 'rzeka', uwagi: ['Dopływ górski.'] },
-      { nr: 'SO-4', id: 'SO-4 Wielka Puszcza', nazwa: 'Potok Wielka Puszcza', typ: 'rzeka' },
-      { nr: 'SO-5', id: 'SO-5 górska', nazwa: 'Soła – od zapory w Czańcu do mostu w Łękach (woda górska)', typ: 'rzeka',
-        uwagi: ['Odcinek górski. Zbiornik Czaniec nie należy do łowisk SO-4 i SO-5.'] },
-      { nr: 'SO-5', id: 'SO-5 nizinna', nazwa: 'Soła – od mostu w Łękach do ujścia do Wisły (woda nizinna)', typ: 'rzeka' },
-      { nr: 'SK-1', id: 'SK-1 Skawa', nazwa: 'Skawa – od źródeł do ujścia Stryszawki', typ: 'rzeka', uwagi: ['Woda górska.'] },
-      { nr: 'SK-1', id: 'SK-1 Stryszawka', nazwa: 'Stryszawka', typ: 'rzeka' },
-      { nr: 'SK-1', id: 'SK-1 Skawica', nazwa: 'Skawica', typ: 'rzeka' },
-      { nr: 'SK-1', id: 'SK-1 Bystrzanka', nazwa: 'Bystrzanka', typ: 'rzeka' },
-      { nr: 'SK-2', nazwa: 'Zbiornik Świnna Poręba – zakaz wędkowania', typ: 'zbiornik',
-        zakazy: zakazMetod(WSZYSTKIE_METODY, '01-01', '12-31', 'na mapie okręgu oznaczony zakazem łowienia'),
-        uwagi: ['Na mapie okręgu oznaczony zakazem łowienia – sprawdź aktualny komunikat okręgu.'] },
-      { nr: 'SK-3', id: 'SK-3 Skawa', nazwa: 'Skawa – od ujścia Ponikiewki do jazu Grodzisko i dalej do Wisły', typ: 'rzeka',
-        uwagi: ['Odcinek górski do jazu Grodzisko, dalej nizinny.', 'Wieprzówka nie należy do łowiska SK-3.'] },
-      { nr: 'SK-3', id: 'SK-3 Ponikiewka', nazwa: 'Ponikiewka', typ: 'rzeka' },
-      { nr: 'SK-3', id: 'SK-3 Choczeńka', nazwa: 'Choczeńka', typ: 'rzeka' },
     ],
   },
 
