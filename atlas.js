@@ -164,12 +164,15 @@ function ostrzezeniaDlaPolowu(dane, kontekst = {}) {
 // dane: { gatunek, dataGodzina, lowiskoId }; pominId – przy edycji nie liczymy edytowanego połowu.
 async function kontekstPrzepisow(dane, pominId) {
   const kontekst = { iloscDzis: 0, nazwyDzis: [], lowiskoPZW: null, okregPZW: null, komercyjne: false, typWody: null };
-  if (dane.lowiskoId != null) {
-    const lowisko = (await pobierzWszystkie('lowiska')).find((l) => l.id === dane.lowiskoId);
-    if (lowisko) {
-      Object.assign(kontekst, przepisyLowiska(lowisko)); // okregi.js: okręg, łowisko z regulaminu, komercyjne
-      kontekst.typWody = lowisko.typWody || null;
-    }
+  // Wersja 30: w formularzu można wybrać wodę, której nie ma jeszcze w bazie (nie ma numeru).
+  // Wtedy dostajemy jej dane wprost, w polu wybraneLowisko.
+  let lowisko = dane.wybraneLowisko || null;
+  if (!lowisko && dane.lowiskoId != null) {
+    lowisko = (await pobierzWszystkie('lowiska')).find((l) => l.id === dane.lowiskoId);
+  }
+  if (lowisko) {
+    Object.assign(kontekst, przepisyLowiska(lowisko)); // okregi.js: okręg, łowisko z regulaminu, komercyjne
+    kontekst.typWody = lowisko.typWody || null;
   }
   const g = znajdzGatunek(dane.gatunek);
   if (!g || !dane.dataGodzina) return kontekst;
@@ -197,7 +200,7 @@ async function odswiezOstrzezeniaFormularza() {
     dataGodzina: f.dataGodzina.value,
     wypuszczona: f.wypuszczona.checked,
     metoda: f.metoda.value,
-    lowiskoId: f.lowisko.value ? Number(f.lowisko.value) : null,
+    wybraneLowisko: await wyborLowiskaPolowu.podglad(), // wybor-lowiska.js
   };
   const pominId = edytowanyPolow ? edytowanyPolow.id : null; // edytowanyPolow z app.js
   const lista = ostrzezeniaDlaPolowu(dane, await kontekstPrzepisow(dane, pominId));

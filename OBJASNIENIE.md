@@ -9,6 +9,7 @@
 | Zapis w telefonie (IndexedDB), dane zostają po zamknięciu | ✅ gotowe |
 | Lista zapisanych połowów (najnowsze na górze) | ✅ gotowe |
 | Lista łowisk z typem wody, GPS i notatką (dodawanie, edycja, usuwanie) | ✅ gotowe (wersja 6) |
+| Połów: wybór „Łowisko PZW” (okręg i woda z wykazu) albo „Łowisko komercyjne” | ✅ gotowe (wersja 30) |
 | Łowisko w formularzu połowu jako lista wyboru | ✅ gotowe (wersja 6) |
 | Mapa łowisk i wybór punktu łowiska na mapie | ✅ gotowe (wersja 12) |
 | Statystyki: podsumowanie, metody, łowiska, przynęty, pora dnia, księżyc, warunki, filtry | ✅ gotowe (wersja 11) |
@@ -1746,3 +1747,41 @@ Baza danych się nie zmieniła.
 
 ### Planowane
 - Zasady na 2027 rok, gdy okręg wyda nowy informator i regulamin.
+
+## Wersja 30 – łowisko PZW albo komercyjne w formularzu połowu
+
+### Co doszło (gotowe)
+- Formularz połowu ma ten sam wybór co Wyprawy: **„Gdzie łowisz?”** → okręg PZW → woda z listy,
+  albo łowisko komercyjne z listy lub z nową nazwą.
+- Łowisko nadal nie jest obowiązkowe. Pierwsza pozycja listy to „– bez łowiska –”.
+- Ostrzeżenia o przepisach (wymiar, zakaz, okres ochronny) uwzględniają wybraną wodę **od razu po wyborze**,
+  jeszcze przed zapisem połowu.
+- Woda z wykazu i nowa nazwa same dopisują się do zakładki Łowiska przy zapisie połowu.
+- Po zapisie rodzaj, okręg i woda zostają wybrane, żeby nie ustawiać ich przy każdej rybie.
+- Gdy trwa wyprawa, formularz połowu sam ustawia jej łowisko (razem z rodzajem i okręgiem).
+
+### Zmiany w kodzie (krok po kroku)
+1. **wybor-lowiska.js (nowy plik)** – kod wyboru łowiska, który w wersji 27 był w wyprawy.js.
+   Przeniosłem go, bo teraz potrzebują go dwa formularze, a dwie kopie trzeba by poprawiać dwa razy.
+   - `utworzWyborLowiska()` to „fabryka”: dostaje początek nazw pól (`'polow'` albo `'wyprawa'`)
+     i zwraca obiekt, który obsługuje wybór tylko w tym formularzu.
+   - `odswiez()` buduje listę, `ustaw()` zaznacza podane łowisko, `zapiszLowisko()` zamienia wybór
+     na łowisko z numerem w bazie (a nowe dodaje).
+   - `podglad()` mówi, co jest wybrane, **bez zapisywania**. Z tego korzystają ostrzeżenia.
+2. **app.js** – przy zapisie połowu najpierw sprawdzane są pola, potem powstaje łowisko, a na końcu połów.
+   Dzięki temu błąd w formularzu nie zostawia w bazie niepotrzebnego łowiska. Edycja połowu ustawia też
+   rodzaj i okręg.
+3. **atlas.js** – ostrzeżenia biorą dane wybranej wody z `podglad()`, bo woda z wykazu nie ma jeszcze numeru.
+4. **lowiska.js** – `odswiezWyborLowiska()` wywołuje teraz wspólny kod zamiast budować własną listę.
+5. **wyprawy.js** – używa wspólnego kodu. Działanie Wypraw się nie zmieniło.
+6. **index.html** – nowe pola w formularzu połowu i wczytanie nowego pliku.
+7. **sw.js** – WERSJA 'v27' i nowy plik na liście do działania offline.
+
+Baza danych się nie zmieniła. Zapisane połowy, wyprawy i łowiska zostają takie, jakie były.
+
+### Skąd bierze się GPS nowego łowiska
+Z wykazu, jeśli woda ma tam położenie. Jeśli nie ma – z telefonu, gdy zaznaczone jest „Jestem nad wodą”.
+W pozostałych przypadkach trzeba go uzupełnić w zakładce Łowiska.
+
+### Częściowo gotowe
+- Przy „– bez łowiska –” obowiązują zasady okręgu wybranego w Atlasie, a nie okręgu z formularza połowu.

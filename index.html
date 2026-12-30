@@ -178,11 +178,28 @@
           <input id="przyneta" name="przyneta" placeholder="np. pinka, kukurydza, czerwony robak">
         </div>
 
+        <!-- Wersja 30: taki sam wybór jak w Wyprawach – rodzaj, okręg, woda (wybor-lowiska.js) -->
+        <fieldset class="wybor-rodzaju">
+          <legend>Gdzie łowisz?</legend>
+          <label><input type="radio" name="polow-rodzaj" value="pzw" checked> Łowisko PZW</label>
+          <label><input type="radio" name="polow-rodzaj" value="wlasne"> Łowisko komercyjne</label>
+        </fieldset>
+        <div id="blok-polow-okreg">
+          <label for="polow-okreg">Okręg PZW</label>
+          <select id="polow-okreg"></select>
+        </div>
+
         <label for="lowisko">Łowisko</label>
-        <!-- Opcje (łowiska z bazy) dopisuje funkcja odswiezWyborLowiska() w lowiska.js -->
+        <!-- Listę wypełnia wybor-lowiska.js -->
         <select id="lowisko" name="lowisko">
           <option value="">– bez łowiska –</option>
         </select>
+        <!-- Widoczne tylko po wybraniu „wpisz nazwę” na liście wyżej -->
+        <div id="blok-polow-nazwa" hidden>
+          <label for="polow-nazwa">Nazwa łowiska *</label>
+          <input id="polow-nazwa" autocomplete="off">
+        </div>
+        <ul id="polow-zasady" class="zasady-lowiska-pzw" hidden></ul>
 
         <!-- Głębokość jest wspólna dla wszystkich metod (przy spławiku to "grunt") -->
         <label for="glebokosc">Głębokość w miejscu połowu (m)</label>
@@ -266,7 +283,7 @@
     <section id="sekcja-nowa-wyprawa">
       <h2 id="naglowek-formularza-wyprawy">Nowa wyprawa</h2>
       <form id="formularz-wyprawy" novalidate>
-        <!-- Wersja 27: najpierw rodzaj łowiska, potem lista tylko z tego rodzaju (wyprawy.js).
+        <!-- Wersja 27: najpierw rodzaj łowiska, potem lista tylko z tego rodzaju (wybor-lowiska.js).
              Pola radio z tą samą nazwą (name) tworzą grupę: zaznaczone może być tylko jedno. -->
         <fieldset class="wybor-rodzaju">
           <legend>Gdzie łowisz? *</legend>
@@ -449,6 +466,8 @@
   <script src="lowiska.js"></script>
   <script src="biblioteki/leaflet/leaflet.js"></script>
   <script src="mapa.js"></script>
+  <!-- Wybór łowiska wspólny dla połowu i wyprawy (wersja 30) -->
+  <script src="wybor-lowiska.js"></script>
   <script src="wyprawy.js"></script>
   <script src="statystyki.js"></script>
   <!-- Atlas ryb: najpierw dane, potem logika (wersja 16) -->

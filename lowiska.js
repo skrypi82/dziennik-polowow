@@ -21,7 +21,6 @@ const poleLowiskoWsp = document.getElementById('lowisko-wspolrzedne');
 const poleLowiskoNotatka = document.getElementById('lowisko-notatka');
 const komunikatLowiska = document.getElementById('komunikat-lowiska');
 const listaLowisk = document.getElementById('lista-lowisk');
-const wyborLowiska = document.getElementById('lowisko'); // lista w formularzu połowu
 
 function pokazKomunikatLowiska(tekst, czySukces) {
   komunikatLowiska.textContent = tekst;
@@ -71,22 +70,10 @@ function linkDoMapy(gps) {
 // ---------------------------------------------------------------------
 // Lista wyboru łowiska w formularzu połowu
 // ---------------------------------------------------------------------
+// Od wersji 30 listę buduje wybor-lowiska.js (PZW / komercyjne, okręg, woda).
+// Funkcja została, bo wywołują ją też inne pliki (app.js, kopia.js).
 async function odswiezWyborLowiska() {
-  const lowiska = await pobierzWszystkie('lowiska');
-  lowiska.sort((a, b) => a.nazwa.localeCompare(b.nazwa, 'pl'));
-
-  const wybrane = wyborLowiska.value; // zapamiętujemy, co było wybrane
-
-  wyborLowiska.innerHTML = '<option value="">– bez łowiska –</option>';
-  for (const lowisko of lowiska) {
-    const opcja = document.createElement('option');
-    opcja.value = lowisko.id;
-    opcja.textContent = lowisko.nazwa;
-    wyborLowiska.append(opcja);
-  }
-
-  // Przywracamy wybór, jeśli to łowisko nadal istnieje.
-  if (lowiska.some((l) => String(l.id) === wybrane)) wyborLowiska.value = wybrane;
+  await wyborLowiskaPolowu.odswiez();
 }
 
 // ---------------------------------------------------------------------

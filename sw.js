@@ -14,7 +14,7 @@
 // Przeglądarka zauważy zmianę w sw.js, pobierze nowe pliki i usunie stare.
 // =====================================================================
 
-const WERSJA = 'v26'; // v26: Okręg Bielsko-Biała – odcinki wód górskich z informatora 2026
+const WERSJA = 'v27'; // v27: wybór łowiska PZW / komercyjnego w formularzu połowu
 
 // importScripts wczytuje inny plik .js do Service Workera. Bierzemy z niego
 // listę zdjęć atlasu (ZDJECIA_ATLASU), żeby nie przepisywać tu 56 nazw plików.
@@ -32,6 +32,7 @@ const PLIKI_APLIKACJI = [
   './zdjecia.js',
   './app.js',
   './lowiska.js',
+  './wybor-lowiska.js',
   './wyprawy.js',
   './statystyki.js',
   './start.js',

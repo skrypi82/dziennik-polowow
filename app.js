@@ -585,10 +585,10 @@ formularz.addEventListener('submit', async (zdarzenie) => {
     dlugoscCm: naLiczbe(formularz.dlugosc.value),
     metoda: formularz.metoda.value,
     przyneta: formularz.przyneta.value.trim(),
-    // Łowisko z listy: numer (lowiskoId) i – na wszelki wypadek – nazwa jako tekst.
-    // Pusta wartość listy oznacza „bez łowiska”.
-    lowiskoId: formularz.lowisko.value ? Number(formularz.lowisko.value) : null,
-    lowisko: formularz.lowisko.value ? formularz.lowisko.selectedOptions[0].textContent : '',
+    // Łowisko: numer (lowiskoId) i – na wszelki wypadek – nazwa jako tekst.
+    // Uzupełniają się niżej, po sprawdzeniu pól (wersja 30). null = „bez łowiska”.
+    lowiskoId: null,
+    lowisko: '',
     glebokoscM: naLiczbe(formularz.glebokosc.value),
     // Pola zależne od metody, zebrane w jeden obiekt.
     polaMetody: zbierzPolaMetody(formularz.metoda.value),
@@ -609,10 +609,31 @@ formularz.addEventListener('submit', async (zdarzenie) => {
   };
 
   const bledy = sprawdzPola(dane);
+  if (wyborLowiskaPolowu.brakNazwy()) bledy.push('Wpisz nazwę łowiska.');
   if (bledy.length > 0) {
     pokazKomunikat(bledy.join(' '), false);
     return; // przerywamy, nic nie zapisujemy
   }
+
+  // Wersja 30: łowisko z listy (wybor-lowiska.js). Woda z wykazu okręgu albo nowa nazwa
+  // dopisuje się przy okazji do zakładki Łowiska, bo połów wskazuje łowisko przez numer.
+  let lowisko = null;
+  let dodaneLowisko = false;
+  try {
+    const wynik = await wyborLowiskaPolowu.zapiszLowisko();
+    if (wynik.blad) { pokazKomunikat(wynik.blad, false); return; }
+    lowisko = wynik.lowisko;
+    dodaneLowisko = wynik.dodane;
+  } catch (blad) {
+    console.error('Błąd zapisu łowiska połowu:', blad);
+    pokazKomunikat('Nie udało się zapisać łowiska, więc połów też nie został zapisany.', false);
+    return;
+  }
+  if (lowisko) {
+    dane.lowiskoId = lowisko.id;
+    dane.lowisko = lowisko.nazwa;
+  }
+  const dopisekLowiska = dodaneLowisko ? ` Dodano „${lowisko.nazwa}” do Twoich łowisk.` : '';
 
   // Edycja: zachowujemy numer, chwilę utworzenia i GPS telefonu ze starej wersji.
   // Pogodę zachowujemy, jeśli nie zmieniła się godzina, a przy połowie bez GPS
@@ -640,6 +661,12 @@ formularz.addEventListener('submit', async (zdarzenie) => {
     }
   }
 
+  // Nowo dodane łowisko bez położenia dostaje GPS telefonu (tak samo jak przy wyprawie).
+  if (dodaneLowisko && !lowisko.gps && !stary && dane.gps) {
+    lowisko.gps = { lat: dane.gps.lat, lon: dane.gps.lon };
+    await zapiszRekord('lowiska', lowisko);
+  }
+
   // Przypisanie do wyprawy: to samo łowisko i godzina w czasie wyprawy (wyprawy.js).
   const wyprawa = znajdzWyprawe(dane, await pobierzWszystkie('wyprawy'));
   dane.wyprawaId = wyprawa ? wyprawa.id : null;
@@ -653,8 +680,9 @@ formularz.addEventListener('submit', async (zdarzenie) => {
   try {
     if (stary) {
       await aktualizujPolow(dane); // put() – zastępuje połów o tym samym id
-      zakonczEdycjePolowu();
-      pokazKomunikat(`Zapisano zmiany: ${dane.gatunek}.${dopisekPrzepisow}`, !dopisekPrzepisow);
+      await zakonczEdycjePolowu();
+      pokazKomunikat(`Zapisano zmiany: ${dane.gatunek}.${dopisekLowiska}${dopisekPrzepisow}`, !dopisekPrzepisow);
+      if (dodaneLowisko) await odswiezPoDodaniuLowiska();
       await odswiezListe();
       await odswiezListeLowisk();
       await odswiezWyprawy();
@@ -665,20 +693,20 @@ formularz.addEventListener('submit', async (zdarzenie) => {
     }
 
     await zapiszPolow(dane);
-    pokazKomunikat(`Zapisano: ${dane.gatunek}.${uwaga}${dopisekPrzepisow}`, uwaga === '' && !dopisekPrzepisow);
+    pokazKomunikat(`Zapisano: ${dane.gatunek}.${dopisekLowiska}${uwaga}${dopisekPrzepisow}`, uwaga === '' && !dopisekPrzepisow);
 
     // Czyścimy formularz, ale zostawiamy metodę, łowisko i zestaw (pola metody),
     // bo na jednej wyprawie zwykle się nie zmieniają.
     // Wyjątek: czas od wywózki do brania jest inny przy każdej rybie.
     const metoda = formularz.metoda.value;
-    const lowisko = formularz.lowisko.value;
     const { czasDoBraniaMin, ...zostawionePolaMetody } = dane.polaMetody;
     formularz.reset();
     wyczyscZdjecie(); // zdjęcie jest inne przy każdej rybie
     formularz.metoda.value = metoda;
-    formularz.lowisko.value = lowisko;
     narysujPolaMetody(metoda, zostawionePolaMetody);
     poleDataGodzina.value = terazLokalnie();
+    await wyborLowiskaPolowu.ustaw(lowisko); // reset() cofnął też rodzaj i okręg – ustawiamy je z powrotem
+    if (dodaneLowisko) await odswiezPoDodaniuLowiska();
     odswiezOstrzezeniaFormularza(); // formularz wyczyszczony – chowamy ramkę ostrzeżeń
 
     await odswiezListe();
@@ -705,7 +733,7 @@ formularz.addEventListener('submit', async (zdarzenie) => {
 
 let edytowanyPolow = null; // cały obiekt edytowanego połowu albo null
 
-function rozpocznijEdycjePolowu(polow) {
+async function rozpocznijEdycjePolowu(polow) {
   edytowanyPolow = polow;
 
   formularz.gatunek.value = polow.gatunek;
@@ -718,8 +746,9 @@ function rozpocznijEdycjePolowu(polow) {
   // przy metodach z własnymi polami przynęty.
   formularz.przyneta.value = polow.przyneta || '';
   // Łowisko: wybieramy je, jeśli istnieje na liście; inaczej „bez łowiska”.
-  const jestNaLiscie = [...formularz.lowisko.options].some((o) => o.value === String(polow.lowiskoId));
-  formularz.lowisko.value = jestNaLiscie ? String(polow.lowiskoId) : '';
+  // Wersja 30: ustawia też rodzaj (PZW / komercyjne) i okręg.
+  const lowisko = (await pobierzWszystkie('lowiska')).find((l) => l.id === polow.lowiskoId);
+  await wyborLowiskaPolowu.ustaw(lowisko || null);
   formularz.dataGodzina.value = polow.dataGodzina;
   formularz.wypuszczona.checked = !!polow.wypuszczona;
   formularz.notatka.value = polow.notatka || '';
@@ -738,7 +767,7 @@ function rozpocznijEdycjePolowu(polow) {
   odswiezOstrzezeniaFormularza(); // wersja 16: ostrzeżenia także dla edytowanego połowu
 }
 
-function zakonczEdycjePolowu() {
+async function zakonczEdycjePolowu() {
   edytowanyPolow = null;
   formularz.reset();
   wyczyscZdjecie();
@@ -748,11 +777,12 @@ function zakonczEdycjePolowu() {
   document.getElementById('naglowek-formularza-polowu').textContent = 'Dodaj połów';
   document.getElementById('przycisk-zapisz-polow').textContent = 'Zapisz połów';
   document.getElementById('przycisk-anuluj-polow').hidden = true;
+  await wyborLowiskaPolowu.ustaw(null); // rodzaj i okręg jak na początku, „bez łowiska”
   odswiezOstrzezeniaFormularza(); // wersja 16: ramka ostrzeżeń dla pustego formularza znika
 }
 
 document.getElementById('przycisk-anuluj-polow').addEventListener('click', async () => {
-  zakonczEdycjePolowu();
+  await zakonczEdycjePolowu();
   zamknijFormularzPolowu(); // wersja 14: po anulowaniu wracamy do samych kart
   pokazKomunikat('', true);
   await ustawFormularzPolowuDlaWyprawy(); // gdy trwa wyprawa – jej łowisko i metoda
@@ -761,7 +791,7 @@ document.getElementById('przycisk-anuluj-polow').addEventListener('click', async
 async function usunPolow(polow) {
   if (!confirm(`Usunąć połów: ${polow.gatunek} (${polow.dataGodzina.replace('T', ' ')})?`)) return;
   await usunRekord('polowy', polow.id);
-  if (edytowanyPolow && edytowanyPolow.id === polow.id) zakonczEdycjePolowu();
+  if (edytowanyPolow && edytowanyPolow.id === polow.id) await zakonczEdycjePolowu();
   pokazKomunikat(`Usunięto połów: ${polow.gatunek}.`, true);
   await odswiezListe();
   await odswiezListeLowisk();
