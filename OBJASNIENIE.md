@@ -45,6 +45,7 @@
 | Przypomnienie o zrobieniu kopii | ✅ gotowe (wersja 10) |
 | Wyprawy: rozpoczęcie, zakończenie, wpis po fakcie, także bez ryby | ✅ gotowe (wersja 7) |
 | Wyprawa: wybór „Łowisko PZW” (lista wód okręgu) albo „Łowisko komercyjne” | ✅ gotowe (wersja 27) |
+| Pytanie o wyprawę po zapisie połowu bez wyprawy | ✅ gotowe (wersja 31) |
 | Automatyczne przypisanie połowów do wyprawy | ✅ gotowe (wersja 7) |
 | Pogoda wyprawy z godziny rozpoczęcia | ✅ gotowe (wersja 7) |
 | Edycja wyprawy (z ponownym przypisaniem połowów) | ✅ gotowe (wersja 9) |
@@ -1785,3 +1786,32 @@ W pozostałych przypadkach trzeba go uzupełnić w zakładce Łowiska.
 
 ### Częściowo gotowe
 - Przy „– bez łowiska –” obowiązują zasady okręgu wybranego w Atlasie, a nie okręgu z formularza połowu.
+
+## Wersja 31 – pytanie o wyprawę po zapisie połowu
+
+### Co doszło (gotowe)
+- Zapisujesz połów z łowiskiem, a nie pasuje on do żadnej wyprawy? Pod formularzem pojawia się pytanie.
+- **Jesteś nad wodą** (zaznaczone „Jestem nad wodą”, połów z ostatnich 12 godzin): „Rozpocząć wyprawę?”.
+  Koniec zostaw pusty, a wyprawa będzie trwała, dopóki jej nie zakończysz.
+- **Połów po fakcie albo trwa już inna wyprawa**: „Dodać wyprawę?”. Trzeba podać też koniec,
+  bo naraz może trwać tylko jedna wyprawa.
+- Godzina rozpoczęcia jest podpowiedziana z najwcześniejszego połowu bez wyprawy z tego dnia i łowiska.
+  **Popraw ją na prawdziwą**, bo statystyki liczą ryby na godzinę wyprawy.
+- Do nowej wyprawy trafiają też wcześniejsze pasujące połowy, nie tylko ostatni.
+- „Nie teraz” wyłącza pytanie dla tego łowiska i dnia, aż zamkniesz aplikację.
+- Pytania nie ma przy połowie bez łowiska ani po edycji połowu.
+
+### Zmiany w kodzie (krok po kroku)
+1. **index.html** – mały formularz `pytanie-wyprawa` pod formularzem połowu, na starcie ukryty.
+2. **wyprawy.js**:
+   - `dodajWyprawe()` – zapis wyprawy wydzielony z formularza wyprawy. Używają go teraz dwa miejsca,
+     więc obie wyprawy zapisują się tak samo;
+   - `zapytajOWyprawe()` sprawdza, czy pytać, i ustawia treść pytania;
+   - przy zapisie aplikacja pilnuje, żeby rozpoczęcie nie było później niż połów, a koniec wcześniej.
+     Inaczej połów nie trafiłby do tej wyprawy;
+   - „Nie teraz” zapamiętuje łowisko i dzień w `Set`, czyli zbiorze bez powtórzeń.
+3. **app.js** – po zapisie nowego połowu wywołuje `zapytajOWyprawe()`. Edycja i usunięcie połowu chowają pytanie.
+4. **style.css** – wygląd zielonej ramki.
+5. **sw.js** – WERSJA 'v28'.
+
+Baza danych się nie zmieniła.

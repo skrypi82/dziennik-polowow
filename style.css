@@ -1237,3 +1237,14 @@ p.blad-tekst {
   border-color: var(--glowny);
   background: #e1efe6;
 }
+
+/* Wersja 31: pytanie „Dodać wyprawę?” pod formularzem połowu */
+.pytanie-wyprawa {
+  scroll-margin-bottom: 90px; /* przewinięcie zostawia miejsce na dolny pasek, żeby nie zasłonił przycisku */
+  margin-top: 18px;
+  padding: 14px;
+  border: 1px solid var(--glowny);
+  border-radius: 14px;
+  background: #e1efe6;
+}
+.pytanie-wyprawa h3 { margin: 0 0 6px; }

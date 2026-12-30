@@ -237,6 +237,21 @@
         <button type="submit" id="przycisk-zapisz-polow">Zapisz połów</button>
         <button type="button" id="przycisk-anuluj-polow" class="przycisk-drugorzedny" hidden>Anuluj edycję</button>
       </form>
+
+      <!-- Wersja 31: pytanie po zapisie połowu, który nie należy do żadnej wyprawy (wyprawy.js).
+           Jest osobnym formularzem pod formularzem połowu, więc jego zapis nie zapisuje ryby drugi raz. -->
+      <form id="pytanie-wyprawa" class="pytanie-wyprawa" novalidate hidden>
+        <h3 id="pytanie-wyprawa-tytul"></h3>
+        <p id="pytanie-wyprawa-opis" class="opis"></p>
+        <label for="pytanie-wyprawa-start">Rozpoczęcie *</label>
+        <input id="pytanie-wyprawa-start" type="datetime-local">
+        <label for="pytanie-wyprawa-koniec" id="pytanie-wyprawa-koniec-etykieta">Koniec</label>
+        <input id="pytanie-wyprawa-koniec" type="datetime-local">
+        <p id="pytanie-wyprawa-komunikat" role="status"></p>
+        <button type="submit" id="pytanie-wyprawa-tak">Rozpocznij wyprawę</button>
+        <button type="button" id="pytanie-wyprawa-nie" class="przycisk-drugorzedny">Nie teraz</button>
+      </form>
+      <p id="pytanie-wyprawa-wynik" class="sukces" role="status" hidden></p>
     </section>
 
     <!-- ===== Lista zapisanych połowów: kafelki po 2 w rzędzie ===== -->

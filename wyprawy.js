@@ -219,6 +219,24 @@ async function ustawFormularzPolowuDlaWyprawy() {
   }
 }
 
+// Zapisuje nową wyprawę w bazie i dopisuje do niej pasujące połowy. Zwraca liczbę tych połowów.
+// Wersja 31: wydzielone z formularza wyprawy, bo tak samo zapisuje się wyprawa z pytania po połowie.
+async function dodajWyprawe(lowisko, metoda, start, koniec, notatka) {
+  const wyprawa = {
+    lowiskoId: lowisko.id,
+    lowisko: lowisko.nazwa, // nazwa jako tekst, na wszelki wypadek (jak przy połowach)
+    metoda,
+    start,
+    koniec, // null = wyprawa trwa
+    notatka,
+    ksiezyc: obliczFazeKsiezyca(start),
+    warunki: null, // pogoda dopisze się w tle
+    utworzono: new Date().toISOString(),
+  };
+  wyprawa.id = await dodajRekord('wyprawy', wyprawa);
+  return przypiszPolowyDoWyprawy(wyprawa);
+}
+
 // ---------------------------------------------------------------------
 // Rozpoczęcie wyprawy (albo zapis całej wyprawy „po fakcie”)
 // ---------------------------------------------------------------------
@@ -267,7 +285,6 @@ formularzWyprawy.addEventListener('submit', async (zdarzenie) => {
     pokazKomunikatWyprawy(komunikatWyprawy, 'Nie udało się zapisać łowiska.', false);
     return;
   }
-  const lowiskoId = lowisko.id;
   let uwaga = '';
 
   // Łowisko bez GPS: przy wyprawie rozpoczynanej teraz bierzemy położenie telefonu
@@ -288,21 +305,8 @@ formularzWyprawy.addEventListener('submit', async (zdarzenie) => {
   // Wyprawa po fakcie: położenia telefonu nie bierzemy, bo jesteś już gdzie indziej.
   if (!lowisko.gps && koniec) uwaga = ' Łowisko nie ma GPS – uzupełnij go w zakładce Łowiska, wtedy pobierze się pogoda.';
 
-  const wyprawa = {
-    lowiskoId,
-    lowisko: lowisko.nazwa, // nazwa jako tekst, na wszelki wypadek (jak przy połowach)
-    metoda,
-    start,
-    koniec,
-    notatka: poleWyprawaNotatka.value.trim(),
-    ksiezyc: obliczFazeKsiezyca(start),
-    warunki: null, // pogoda dopisze się w tle
-    utworzono: new Date().toISOString(),
-  };
-
   try {
-    wyprawa.id = await dodajRekord('wyprawy', wyprawa);
-    const przypisane = await przypiszPolowyDoWyprawy(wyprawa);
+    const przypisane = await dodajWyprawe(lowisko, metoda, start, koniec, poleWyprawaNotatka.value.trim());
 
     const tekst = koniec ? 'Zapisano wyprawę.' : 'Wyprawa rozpoczęta. Udanych połowów!';
     pokazKomunikatWyprawy(komunikatWyprawy,
@@ -509,3 +513,143 @@ async function uzupelnijPogodeWypraw() {
 }
 
 poleWyprawaStart.value = terazLokalnie();
+
+// ---------------------------------------------------------------------
+// Pytanie o wyprawę po zapisie połowu (wersja 31)
+// ---------------------------------------------------------------------
+// Pojawia się, gdy nowy połów ma łowisko, ale nie pasuje do żadnej wyprawy.
+// Są dwa przypadki:
+//   • jesteś nad wodą – aplikacja proponuje rozpoczęcie wyprawy (koniec może być pusty),
+//   • połów wpisany po fakcie albo trwa już inna wyprawa – trzeba podać też koniec,
+//     bo naraz może trwać tylko jedna wyprawa.
+const pytanieWyprawa = document.getElementById('pytanie-wyprawa');
+const polePytanieStart = document.getElementById('pytanie-wyprawa-start');
+const polePytanieKoniec = document.getElementById('pytanie-wyprawa-koniec');
+const komunikatPytania = document.getElementById('pytanie-wyprawa-komunikat');
+const wynikPytania = document.getElementById('pytanie-wyprawa-wynik');
+
+// Czego dotyczy widoczne pytanie: { polowId, koniecWymagany } albo null.
+let pytanieDotyczy = null;
+// Łowiska i dni, dla których wybrano „Nie teraz” – nie pytamy o nie przy każdej rybie.
+// Set to zbiór bez powtórzeń. Znika po zamknięciu aplikacji.
+const odlozonePytania = new Set();
+
+function kluczPytania(polow) {
+  return `${polow.lowiskoId}|${polow.dataGodzina.slice(0, 10)}`; // np. "12|2026-12-30"
+}
+
+function ukryjPytanieOWyprawe() {
+  pytanieDotyczy = null;
+  pytanieWyprawa.hidden = true;
+  wynikPytania.hidden = true;
+}
+
+// Wywoływana z app.js po zapisie nowego połowu.
+// nadWoda – czy przy zapisie było zaznaczone „Jestem nad wodą”.
+async function zapytajOWyprawe(polow, lowisko, nadWoda) {
+  ukryjPytanieOWyprawe();
+  if (polow.wyprawaId != null || !lowisko || odlozonePytania.has(kluczPytania(polow))) return;
+
+  const wyprawy = await pobierzWszystkie('wyprawy');
+  const trwajaca = trwajacaWyprawa(wyprawy);
+  const dzien = polow.dataGodzina.slice(0, 10);
+
+  // „Teraz” = nad wodą i połów z ostatnich 12 godzin. 3600000 to liczba milisekund w godzinie.
+  const ileGodzinTemu = (new Date() - new Date(polow.dataGodzina)) / 3600000;
+  const teraz = nadWoda && ileGodzinTemu >= 0 && ileGodzinTemu <= 12;
+  const koniecWymagany = !teraz || !!trwajaca;
+
+  // Podpowiedź rozpoczęcia: najwcześniejszy połów bez wyprawy z tego dnia i łowiska.
+  // Prawdziwej godziny aplikacja nie zna, dlatego prosi o poprawienie.
+  const godzinyPolowow = (await pobierzPolowy())
+    .filter((p) => p.wyprawaId == null && p.lowiskoId === polow.lowiskoId && p.dataGodzina.slice(0, 10) === dzien)
+    .map((p) => p.dataGodzina)
+    .sort();
+  polePytanieStart.value = godzinyPolowow[0] || polow.dataGodzina;
+  polePytanieKoniec.value = '';
+
+  const opis = ['Ten połów nie należy do żadnej wyprawy. Popraw godzinę rozpoczęcia na prawdziwy początek łowienia.'];
+  if (trwajaca) opis.push(`Trwa już inna wyprawa (${trwajaca.lowisko}), więc podaj też koniec tej.`);
+  const tegoDnia = wyprawy.find((w) => w.lowiskoId === polow.lowiskoId && w.start.slice(0, 10) === dzien);
+  if (tegoDnia) {
+    opis.push(`Masz już tego dnia wyprawę na tym łowisku (${godzina(tegoDnia.start)}–${tegoDnia.koniec ? godzina(tegoDnia.koniec) : 'trwa'}). ` +
+      'Jeśli to ta sama, wybierz „Nie teraz” i popraw jej godziny w zakładce Wyprawy.');
+  }
+
+  document.getElementById('pytanie-wyprawa-tytul').textContent = koniecWymagany
+    ? `Dodać wyprawę na łowisko „${lowisko.nazwa}”?`
+    : `Rozpocząć wyprawę na łowisku „${lowisko.nazwa}”?`;
+  document.getElementById('pytanie-wyprawa-opis').textContent = opis.join(' ');
+  document.getElementById('pytanie-wyprawa-koniec-etykieta').textContent =
+    koniecWymagany ? 'Koniec *' : 'Koniec (zostaw puste, jeśli jeszcze łowisz)';
+  document.getElementById('pytanie-wyprawa-tak').textContent = koniecWymagany ? 'Dodaj wyprawę' : 'Rozpocznij wyprawę';
+  polePytanieStart.classList.remove('blad');
+  polePytanieKoniec.classList.remove('blad');
+  pokazKomunikatWyprawy(komunikatPytania, '', true);
+
+  pytanieDotyczy = { polowId: polow.id, koniecWymagany };
+  pytanieWyprawa.hidden = false;
+  pytanieWyprawa.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); // przewiń tylko, gdy nie widać
+}
+
+document.getElementById('pytanie-wyprawa-nie').addEventListener('click', async () => {
+  const polow = pytanieDotyczy && (await pobierzPolowy()).find((p) => p.id === pytanieDotyczy.polowId);
+  if (polow) odlozonePytania.add(kluczPytania(polow));
+  ukryjPytanieOWyprawe();
+});
+
+pytanieWyprawa.addEventListener('submit', async (zdarzenie) => {
+  zdarzenie.preventDefault();
+  if (!pytanieDotyczy) return;
+  const { polowId, koniecWymagany } = pytanieDotyczy;
+  const start = polePytanieStart.value;
+  const koniec = polePytanieKoniec.value || null;
+
+  try {
+    // Czytamy połów z bazy jeszcze raz – od zadania pytania mógł się zmienić.
+    const polow = (await pobierzPolowy()).find((p) => p.id === polowId);
+    const lowisko = polow && (await pobierzWszystkie('lowiska')).find((l) => l.id === polow.lowiskoId);
+    if (!lowisko || polow.wyprawaId != null) { ukryjPytanieOWyprawe(); return; }
+
+    // Wyprawa musi obejmować godzinę połowu, inaczej połów by do niej nie trafił.
+    const godzinaPolowu = `${godzina(polow.dataGodzina)}, ${dataPoPolsku(polow.dataGodzina)}`;
+    const bledy = [];
+    const zlyStart = !start || start > polow.dataGodzina;
+    if (!start) bledy.push('Podaj godzinę rozpoczęcia.');
+    else if (zlyStart) bledy.push(`Rozpoczęcie nie może być później niż połów (${godzinaPolowu}).`);
+    let zlyKoniec = false;
+    if (!koniec && koniecWymagany) { zlyKoniec = true; bledy.push('Podaj koniec wyprawy.'); }
+    else if (koniec && koniec < polow.dataGodzina) { zlyKoniec = true; bledy.push(`Koniec nie może być wcześniej niż połów (${godzinaPolowu}).`); }
+    else if (koniec && start && koniec <= start) { zlyKoniec = true; bledy.push('Koniec musi być później niż rozpoczęcie.'); }
+    // Inna wyprawa mogła się zacząć, gdy pytanie było na ekranie.
+    if (!koniec && !koniecWymagany && trwajacaWyprawa(await pobierzWszystkie('wyprawy'))) {
+      zlyKoniec = true;
+      bledy.push('Trwa już inna wyprawa, więc podaj też koniec tej.');
+    }
+    polePytanieStart.classList.toggle('blad', zlyStart);
+    polePytanieKoniec.classList.toggle('blad', zlyKoniec);
+    if (bledy.length > 0) { pokazKomunikatWyprawy(komunikatPytania, bledy.join(' '), false); return; }
+
+    // Łowisko bez położenia dostaje GPS połowu – przyda się do pogody wyprawy.
+    if (!lowisko.gps && polow.gps) {
+      lowisko.gps = { lat: polow.gps.lat, lon: polow.gps.lon };
+      await zapiszRekord('lowiska', lowisko);
+    }
+
+    ukryjPytanieOWyprawe(); // od razu, żeby drugie stuknięcie nie dodało wyprawy dwa razy
+    const przypisane = await dodajWyprawe(lowisko, polow.metoda, start, koniec, '');
+    wynikPytania.textContent = (koniec ? 'Zapisano wyprawę.' : 'Wyprawa rozpoczęta. Zakończysz ją w zakładce Wyprawy.') +
+      ` Przypisane połowy: ${przypisane}.`;
+    wynikPytania.hidden = false;
+
+    await odswiezListe();
+    await odswiezWyprawy();
+    await odswiezPoDodaniuLowiska();
+    uzupelnijBrakujacaPogode();
+  } catch (blad) {
+    console.error('Błąd zapisu wyprawy z pytania:', blad);
+    pytanieWyprawa.hidden = false;
+    pytanieDotyczy = { polowId, koniecWymagany };
+    pokazKomunikatWyprawy(komunikatPytania, 'Nie udało się zapisać wyprawy.', false);
+  }
+});

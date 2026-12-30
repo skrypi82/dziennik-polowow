@@ -692,7 +692,8 @@ formularz.addEventListener('submit', async (zdarzenie) => {
       return;
     }
 
-    await zapiszPolow(dane);
+    const nadWoda = formularz.zapiszGps.checked; // zapamiętujemy, bo reset() niżej zaznaczy to pole od nowa
+    const idPolowu = await zapiszPolow(dane);
     pokazKomunikat(`Zapisano: ${dane.gatunek}.${dopisekLowiska}${uwaga}${dopisekPrzepisow}`, uwaga === '' && !dopisekPrzepisow);
 
     // Czyścimy formularz, ale zostawiamy metodę, łowisko i zestaw (pola metody),
@@ -714,6 +715,8 @@ formularz.addEventListener('submit', async (zdarzenie) => {
     await odswiezWyprawy();     // i liczba połowów wyprawy
     pokazZajeteMiejsce();       // zdjęcie zwiększa zajęte miejsce (kopia.js)
     sprawdzPrzypomnienieKopii(); // nowy połów może wywołać przypomnienie o kopii
+    // Wersja 31: połów bez wyprawy – pytamy, czy ją dodać (wyprawy.js).
+    await zapytajOWyprawe({ ...dane, id: idPolowu }, lowisko, nadWoda);
 
     // Pogodę pobieramy PO zapisie i bez "await": połów jest już bezpieczny w bazie,
     // a pogoda dopisze się w tle (albo później, gdy wróci internet).
@@ -735,6 +738,7 @@ let edytowanyPolow = null; // cały obiekt edytowanego połowu albo null
 
 async function rozpocznijEdycjePolowu(polow) {
   edytowanyPolow = polow;
+  ukryjPytanieOWyprawe(); // wyprawy.js – pytanie dotyczyło poprzednio zapisanego połowu
 
   formularz.gatunek.value = polow.gatunek;
   formularz.waga.value = polow.wagaKg != null ? poPolsku(polow.wagaKg) : '';
@@ -791,6 +795,7 @@ document.getElementById('przycisk-anuluj-polow').addEventListener('click', async
 async function usunPolow(polow) {
   if (!confirm(`Usunąć połów: ${polow.gatunek} (${polow.dataGodzina.replace('T', ' ')})?`)) return;
   await usunRekord('polowy', polow.id);
+  ukryjPytanieOWyprawe(); // wyprawy.js
   if (edytowanyPolow && edytowanyPolow.id === polow.id) await zakonczEdycjePolowu();
   pokazKomunikat(`Usunięto połów: ${polow.gatunek}.`, true);
   await odswiezListe();
